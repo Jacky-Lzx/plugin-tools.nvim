@@ -20,11 +20,15 @@ function Runtime.new(manager)
 end
 
 function Runtime:_paths()
-  local paths, afters, managed, seen = {}, {}, {}, {}
+  local paths, afters, managed, seen, help_sources = {}, {}, {}, {}, {}
+  for path in pairs(self.help_views or {}) do
+    managed[path] = true
+  end
   for _, root in ipairs(self.order) do
     if root.mounted then
       if root.help then
         paths[#paths + 1], managed[root.help] = root.help, true
+        help_sources[root.help] = root.dir
       end
       paths[#paths + 1], managed[root.dir] = root.dir, true
       if root.after then
@@ -72,6 +76,12 @@ function Runtime:_paths()
   end
   insert_roots()
   insert_afters()
+  local owned = vim.tbl_extend("force", {}, managed)
+  owned[manager_root] = true
+  if self.help then
+    owned[self.help], help_sources[self.help] = true, manager_root
+  end
+  result, self.help_views = require("plugin_tools.help_bundle").paths(result, help_sources, owned)
   U.set_runtime_paths(result)
 end
 

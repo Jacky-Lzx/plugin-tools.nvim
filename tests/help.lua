@@ -216,5 +216,120 @@ H.case("malformed documentation warns without preventing runtime startup", funct
   vim.notify = notify
 end)
 
+H.case("combined help preserves duplicate priority, stale source tags and translations", function()
+  local one, two = H.root .. "/bundle-one", H.root .. "/bundle-two"
+  H.write(one .. "/doc/one.txt", "*bundle-one*\n*bundle-shared*\n")
+  H.write(one .. "/doc/old.txt", "stale source marker\n")
+  H.write(one .. "/doc/tags", "bundle-foreign\told.txt\t/stale source marker/\n")
+  H.write(one .. "/doc/one.frx", "*bundle-translated*\n")
+  H.write(two .. "/doc/two.txt", "*bundle-two*\n*bundle-shared*\n*bundle-foreign*\n")
+  H.write(two .. "/doc/two.frx", "*bundle-translated*\n")
+  local first, second = Help.prepare(one), Help.prepare(two)
+  U.set_runtime_paths(vim.list_extend({ first, one, second, two }, vim.deepcopy(original)))
+  -- Establish native results before combining any indexes.
+  jump("bundle-shared", one .. "/doc/one.txt")
+  jump("bundle-foreign", one .. "/doc/old.txt")
+  jump("bundle-translated@fr", one .. "/doc/one.frx")
+  U.set_runtime_paths(original)
+  local m = Tools.new({
+    specs = {
+      { id = "one", dir = one, start = false },
+      { id = "two", dir = two, start = false },
+    },
+  }):start()
+  assert(next(m.runtime.help_views), "Adjacent help roots were not combined")
+  local paths = U.runtime_paths()
+  assert(not vim.list_contains(paths, first) and not vim.list_contains(paths, second))
+  jump("bundle-shared", one .. "/doc/one.txt")
+  jump("bundle-foreign", one .. "/doc/old.txt")
+  jump("bundle-translated@fr", one .. "/doc/one.frx")
+  jump("bundle-two", two .. "/doc/two.txt")
+  H.write(one .. "/doc/one.txt", "*bundle-new-tag*\n*bundle-shared*\n")
+  Help.prepare(one)
+  vim.api.nvim_buf_delete(vim.fn.bufnr(one .. "/doc/one.txt"), { force = true })
+  jump("bundle-new-tag", one .. "/doc/one.txt")
+  local Bundle = require("plugin_tools.help_bundle")
+  local source = { [first] = one, [second] = two }
+  local owned = { [first] = true, [one] = true, [second] = true, [two] = true }
+  local input = { first, one, second, two }
+  local result = Bundle.paths(input, source, owned)
+  local rename, writes = vim.uv.fs_rename, 0
+  vim.uv.fs_rename = function(...)
+    writes = writes + 1
+    return rename(...)
+  end
+  H.eq(Bundle.paths(input, source, owned), result)
+  H.eq(writes, 0)
+  vim.uv.fs_rename = rename
+end)
+
+H.case("user runtime roots remain barriers between combined help groups", function()
+  local one, two = H.root .. "/bundle-one", H.root .. "/bundle-two"
+  local first, second = Help.prepare(one), Help.prepare(two)
+  local input = { first, one, H.root .. "/user-override", second, two }
+  local result, views = require("plugin_tools.help_bundle").paths(
+    input,
+    { [first] = one, [second] = two },
+    { [first] = true, [one] = true, [second] = true, [two] = true }
+  )
+  H.eq(result, input)
+  H.eq(views, {})
+end)
+
+H.case("late mounts replace old help views while initialization stays cold", function()
+  U.set_runtime_paths(original)
+  local one, two, three = H.root .. "/bundle-one", H.root .. "/bundle-two", H.root .. "/bundle-three"
+  H.write(three .. "/doc/three.txt", "*bundle-three*\n")
+  local m = Tools.new({
+    specs = {
+      { id = "one", dir = one, start = false },
+      { id = "two", dir = two, start = false },
+      {
+        id = "three",
+        dir = three,
+        mount = "on-demand",
+        start = false,
+        config = function()
+          error("unexpected setup")
+        end,
+      },
+    },
+  }):start()
+  local old = next(m.runtime.help_views)
+  assert(old)
+  m:mount("three")
+  assert(not vim.list_contains(U.runtime_paths(), old), "Old combined view stayed mounted")
+  jump("bundle-three", three .. "/doc/three.txt")
+  H.eq(m.states.three.phase, "mounted")
+end)
+
+H.case("help bundle publication errors fall back to individual indexes", function()
+  local one, three = H.root .. "/bundle-one", H.root .. "/bundle-three"
+  local first, third = Help.prepare(one), Help.prepare(three)
+  local input = { first, one, third, three }
+  local rename, notify, warnings = vim.uv.fs_rename, vim.notify, {}
+  vim.uv.fs_rename = function()
+    return nil, "fixture help publication failure"
+  end
+  vim.notify = function(message)
+    warnings[#warnings + 1] = message
+  end
+  local result, views = require("plugin_tools.help_bundle").paths(
+    input,
+    { [first] = one, [third] = three },
+    { [first] = true, [one] = true, [third] = true, [three] = true }
+  )
+  vim.uv.fs_rename = rename
+  H.eq(result, input)
+  H.eq(views, {})
+  assert(vim.wait(1000, function()
+    return #warnings > 0
+  end))
+  assert(warnings[1]:find("cannot combine help indexes", 1, true))
+  vim.notify = notify
+  U.set_runtime_paths(vim.list_extend(result, vim.deepcopy(original)))
+  jump("bundle-three", three .. "/doc/three.txt")
+end)
+
 U.set_runtime_paths(original)
 H.finish()
