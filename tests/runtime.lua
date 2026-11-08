@@ -85,6 +85,25 @@ H.case("runtimepath is assigned once and preserves commas and Unicode", function
   vim.opt.runtimepath = previous
 end)
 
+H.case("literal and escaped runtime paths retain empty entries and isolated results", function()
+  local U, before = require("plugin_tools.util"), vim.o.runtimepath
+  for _, case in ipairs({
+    { "/one,/two", { "/one", "/two" } },
+    { "/中文,space here,/three", { "/中文", "space here", "/three" } },
+    { ",/two,", { "", "/two", "" } },
+    { [[/one\,comma,/two]], { "/one,comma", "/two" } },
+    { [[/back\\slash,/two]], { [[/back\slash]], "/two" } },
+    { [[/one\\,/two]], { [[/one\]], "/two" } },
+  }) do
+    vim.o.runtimepath = case[1]
+    local paths = U.runtime_paths()
+    H.eq(paths, case[2])
+    paths[1] = "caller mutation"
+    H.eq(U.runtime_paths(), case[2])
+  end
+  vim.o.runtimepath = before
+end)
+
 H.case("configuration modules and after directories retain override priority", function()
   local config, plugin = H.root .. "/config", H.root .. "/managed"
   H.write(config .. "/lua/priority_fixture.lua", "return 'user'")

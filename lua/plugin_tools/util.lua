@@ -33,7 +33,11 @@ end
 -- vim.opt.runtimepath:get() splits escaped commas as well. Parse the raw
 -- option so plugin directories may contain commas without losing entries.
 function M.runtime_paths()
-  local paths, chars, raw, i = {}, {}, vim.o.runtimepath, 1
+  local raw = vim.o.runtimepath
+  if not raw:find("\\", 1, true) then
+    return vim.split(raw, ",", { plain = true })
+  end
+  local paths, chars, i = {}, {}, 1
   while i <= #raw do
     local char = raw:sub(i, i)
     if char == "\\" and i < #raw then
