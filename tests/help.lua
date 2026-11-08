@@ -66,6 +66,78 @@ H.case("stale checkout tags do not hide new tags and cache reuse avoids regenera
   jump("new-help", file)
 end)
 
+H.case("fresh processes reuse signatures with either JSON object key order", function()
+  local dir = H.root .. "/cross-process"
+  local file = dir .. "/doc/process.txt"
+  H.write(file, "*cross-process-help*\n")
+  H.write(dir .. "/doc/extra.txt", "*cross-process-extra*\n")
+  local cache = assert(Help.prepare(dir))
+  local child = H.root .. "/help-child.lua"
+  H.write(
+    child,
+    ([=[
+vim.opt.runtimepath:prepend(%q)
+local Help = require("plugin_tools.help")
+local directory, cache, file = %q, %q, %q
+local metadata = cache .. "/index.json"
+local command, calls = vim.api.nvim_cmd, 0
+vim.api.nvim_cmd = function(cmd, opts)
+  if cmd.cmd == "helptags" then calls = calls + 1 end
+  return command(cmd, opts)
+end
+for _, order in ipairs({ { "name", "stamp" }, { "stamp", "name" } }) do
+  local index = vim.json.decode(table.concat(vim.fn.readfile(metadata), "\n"))
+  local entries = vim.json.decode(index.signature)
+  local encoded = {}
+  for _, entry in ipairs(entries) do
+    local fields = {}
+    for _, key in ipairs(order) do
+      fields[#fields + 1] = vim.json.encode(key) .. ":" .. vim.json.encode(entry[key])
+    end
+    encoded[#encoded + 1] = "{" .. table.concat(fields, ",") .. "}"
+  end
+  index.signature = "[" .. table.concat(encoded, ",") .. "]"
+  local before = { vim.json.encode(index) }
+  assert(vim.fn.writefile(before, metadata) == 0)
+  assert(Help.prepare(directory) == cache)
+  assert(calls == 0, "unchanged documentation regenerated helptags")
+  assert(vim.deep_equal(vim.fn.readfile(metadata), before), "cache hit rewrote metadata")
+end
+vim.opt.runtimepath:prepend(cache)
+vim.cmd.help("cross-process-help")
+assert(vim.api.nvim_buf_get_name(0) == file, "cached help did not jump into the original checkout")
+]=]):format(vim.fn.getcwd(), dir, cache, file)
+  )
+  for _ = 1, 3 do
+    local result = vim
+      .system({ vim.v.progpath, "--headless", "-u", "NONE", "-i", "NONE", "--noplugin", "-l", child }, {
+        text = true,
+      })
+      :wait(10000)
+    assert(result.code == 0, result.stdout .. result.stderr)
+    assert(result.stderr == "", result.stderr)
+  end
+end)
+
+H.case("invalid cached signatures regenerate indexes without losing help", function()
+  local dir = H.root .. "/invalid-signature"
+  local file = dir .. "/doc/valid.txt"
+  H.write(file, "*valid-signature-help*\n")
+  local cache = assert(Help.prepare(dir))
+  local metadata = cache .. "/index.json"
+  for _, signature in ipairs({ "{", "null", {}, false }) do
+    local index = vim.json.decode(table.concat(vim.fn.readfile(metadata), "\n"))
+    index.signature = signature
+    H.write(metadata, vim.json.encode(index))
+    H.eq(Help.prepare(dir), cache)
+    local refreshed = vim.json.decode(table.concat(vim.fn.readfile(metadata), "\n"))
+    assert(type(refreshed.signature) == "string")
+    assert(type(vim.json.decode(refreshed.signature)) == "table")
+  end
+  U.set_runtime_paths(vim.list_extend({ cache }, original))
+  jump("valid-signature-help", file)
+end)
+
 H.case("changed, added and removed documentation refreshes cached indexes", function()
   local dir = H.root .. "/refresh"
   local file = dir .. "/doc/refresh.txt"

@@ -37,6 +37,15 @@ local function documents(directory)
   return files
 end
 
+local function signature_matches(signature, files)
+  if type(signature) ~= "string" then
+    return false
+  end
+  -- JSON object key order can differ between Neovim processes.
+  local ok, saved = pcall(vim.json.decode, signature)
+  return ok and vim.deep_equal(saved, files)
+end
+
 local function prepare(root)
   local source = root .. "/doc"
   if not uv.fs_stat(source) then
@@ -48,12 +57,16 @@ local function prepare(root)
   end
   local parent = vim.fn.stdpath("cache") .. "/plugin-tools/help"
   local cache = parent .. "/" .. vim.fn.sha256(root)
-  local signature = vim.json.encode(files)
   local metadata = cache .. "/index.json"
   local ok, saved = pcall(vim.fn.readfile, metadata)
   if ok then
     local decoded, index = pcall(vim.json.decode, table.concat(saved, "\n"))
-    if decoded and type(index) == "table" and index.signature == signature and type(index.tags) == "table" then
+    if
+      decoded
+      and type(index) == "table"
+      and signature_matches(index.signature, files)
+      and type(index.tags) == "table"
+    then
       local complete = true
       for _, name in ipairs(index.tags) do
         complete = complete and uv.fs_stat(cache .. "/doc/" .. name) ~= nil
@@ -101,7 +114,7 @@ local function prepare(root)
         assert(uv.fs_unlink(cache .. "/doc/" .. name))
       end
     end
-    vim.fn.writefile({ vim.json.encode({ signature = signature, tags = tags }) }, stage .. "/index.json")
+    vim.fn.writefile({ vim.json.encode({ signature = vim.json.encode(files), tags = tags }) }, stage .. "/index.json")
     assert(uv.fs_rename(stage .. "/index.json", metadata))
   end, debug.traceback)
   vim.fn.delete(stage, "rf")
