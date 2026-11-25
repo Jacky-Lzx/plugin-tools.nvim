@@ -18,6 +18,13 @@ function M.collect(manager)
   if not git_available then
     issue("warn", "Git is unavailable; package operations are disabled.", { "Install Git" })
   end
+  if manager.manifest_error then
+    issue(
+      "error",
+      manager.manifest_error,
+      { "Inspect the package's plugin-tools.json and restore its locked revision" }
+    )
+  end
   for _, item in ipairs(manager:status()) do
     if item.state.phase == "missing" or item.state.phase == "failed" then
       issue(

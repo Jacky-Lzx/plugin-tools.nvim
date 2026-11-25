@@ -119,6 +119,34 @@ as well as future ones; the manager does not replay `FileType`. Late mounts sour
 `plugin/` and `after/plugin/`, but cannot replay all native detection/ftplugin phases.
 Use startup mounting when those phases are required.
 
+### Repository dependencies
+
+Commit `plugin-tools.json` at the root of a plugin repository to install its
+required plugins alongside it:
+
+```json
+{
+  "dependencies": [
+    { "id": "base-tools.nvim", "source": "Jacky-Lzx/base-tools.nvim" }
+  ]
+}
+```
+
+Users can declare just the main plugin in `specs`. The manager reads the manifest
+at the selected Git commit, follows transitive requirements, and locks each
+managed checkout by ID. Use `owner/repo` or an HTTPS or SSH URL for `source`.
+The manifest accepts `id` and `source` on each required dependency. Put build and
+setup configuration in user specs.
+
+Automatically installed dependencies are available on `runtimepath` and skip
+manager-driven startup setup. Plugins can `require()` their Lua modules when
+needed. A parent `config(ctx)` can also use `ctx.has()` for these requirements.
+Using `ctx.use()` requires a user spec with the dependency's `main` module.
+
+An enabled, selected user spec with the same ID controls the package source,
+including a local `dir`, and its configuration. A disabled required ID or different
+sources for a shared ID without an explicit override produces an error.
+
 ### Inject a deferred provider
 
 As an alternative to the first spec, a plugin accepting a `render` callback can

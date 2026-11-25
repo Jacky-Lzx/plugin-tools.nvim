@@ -21,6 +21,15 @@ function M.path(path)
   return normalized
 end
 
+function M.git_source(source, url_format)
+  if source and source:match("^[%w_.-]+/[%w_.-]+$") then
+    return (url_format or "https://github.com/%s.git"):format(source)
+  elseif source and (source:match("^[./~$]") or source:match("^%a:[/\\]")) then
+    return M.path(source)
+  end
+  return source
+end
+
 function M.exists(path)
   return uv.fs_stat(path) ~= nil
 end

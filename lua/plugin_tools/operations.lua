@@ -4,6 +4,9 @@ local M = {}
 
 local Packages = require("plugin_tools.operations.packages")
 local owned, selected, lock_data = Packages.owned, Packages.selected, Packages.lock_data
+local Resolve = require("plugin_tools.operations.resolve")
+local Manifests = require("plugin_tools.manifests")
+local Graph = require("plugin_tools.graph")
 
 -- One coroutine per operation, with bounded asynchronous staging workers. All
 -- filesystem publication happens on the main thread after every worker succeeds.
@@ -77,24 +80,15 @@ function M.run(manager, action, opts)
     U.check(acquired, "operation lock unavailable at " .. lockdir .. ": " .. tostring(err))
     locked = true
     U.write_json(lockdir .. "/owner.json", { pid = uv.os_getpid(), action = action })
-    local lock, packages = lock_data(manager), selected(manager, opts)
-    if reviewed then
-      packages = selected(manager, { ids = reviewed.ids })
+    local selection = reviewed and { ids = reviewed.requested } or opts
+    local checkout_graph = manager.checkout_graph
+    if action == "clean" or action == "freeze" then
+      local base = manager.declared_graph
+      checkout_graph = Graph.compose(base, Manifests.discover(base, Manifests.inspect_checkouts))
     end
+    local lock, packages = lock_data(manager), selected(checkout_graph, selection)
     transaction = require("plugin_tools.transaction").begin(manager, action, lock, staging, swaps)
     runner.transaction = transaction
-    task:select(action == "clean" and {} or packages)
-    for _, p in ipairs(packages) do
-      local components = {}
-      for _, id in ipairs(manager.graph.order) do
-        if manager.graph.nodes[id].owner == p.id then
-          components[#components + 1] = id
-        end
-      end
-      if task.items[p.id] then
-        task.items[p.id].components = components
-      end
-    end
     if action == "clean" then
       U.check(not opts.ids, "clean operates on the complete graph; ids are not supported")
       local unused = {}
@@ -104,7 +98,7 @@ function M.run(manager, action, opts)
         if not name then
           break
         end
-        if kind == "directory" and not name:match("^%.") and not manager.graph.packages[name] then
+        if kind == "directory" and not name:match("^%.") and not checkout_graph.packages[name] then
           local dir = root .. "/" .. name
           local marker = U.read_json(dir .. "/.git/plugin-tools-owner.json", {})
           if marker.id == name and type(marker.source) == "string" then
@@ -165,6 +159,8 @@ function M.run(manager, action, opts)
       }
     end
     if action == "freeze" then
+      task:select(packages)
+      Resolve.components(checkout_graph, task, packages)
       for _, p in ipairs(packages) do
         worker_ids[coroutine.running()] = p.id
         task:emit("checking", p.id, { before_commit = lock.plugins[p.id] and lock.plugins[p.id].commit })
@@ -177,12 +173,12 @@ function M.run(manager, action, opts)
         task:emit("staged", p.id, { after_commit = lock.plugins[p.id].commit })
       end
     else
-      local results = runner.map(packages, function(package)
-        return stage(package, action, lock)
-      end)
+      local results
+      results, packages, checkout_graph =
+        Resolve.stage(manager, runner, stage, packages, selection.ids == nil, action, lock)
       task:seal()
       if action == "plan" then
-        review = { ids = {}, entries = {}, rebuild = rebuild }
+        review = { ids = {}, entries = {}, rebuild = rebuild, requested = vim.deepcopy(selection.ids) }
         for _, result in ipairs(results) do
           local p = result.package
           review.ids[#review.ids + 1] = p.id
@@ -218,6 +214,7 @@ function M.run(manager, action, opts)
       U.write_json(manager.lockfile, lock)
     end
     transaction:phase("committed")
+    manager:_set_checkout_graph(checkout_graph)
     for _, p in ipairs(packages) do
       local item = task.items[p.id]
       local phases = { install = "installed", update = "updated", restore = "restored", freeze = "frozen" }

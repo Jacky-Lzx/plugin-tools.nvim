@@ -3,7 +3,8 @@ local M = {}
 
 -- Coordinate readiness, mount, activation and filetype triggers in that order.
 function M.run(manager)
-  local runtime = require("plugin_tools.runtime").new(manager)
+  local Runtime = require("plugin_tools.runtime")
+  local runtime = Runtime.new(manager)
   manager.runtime = runtime
   -- Check every selected directory before installation or runtimepath changes,
   -- including cold packages. Ready startup never loads package operations.
@@ -25,6 +26,8 @@ function M.run(manager)
         result, err = task:wait()
       until task.done
       U.check(result, "automatic installation failed: " .. tostring(err))
+      runtime = Runtime.new(manager)
+      manager.runtime = runtime
       missing = runtime:check()
       if manager._profile and manager._profile.before_enter then
         -- Newly created directories can now resolve through filesystem aliases.

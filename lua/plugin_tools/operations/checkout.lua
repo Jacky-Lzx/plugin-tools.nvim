@@ -1,4 +1,5 @@
 local U = require("plugin_tools.util")
+local Manifests = require("plugin_tools.manifests")
 local uv = vim.uv
 local owned = require("plugin_tools.operations.packages").owned
 local M = {}
@@ -8,7 +9,7 @@ function M.new(context)
   local task, git, process = context.task, context.git, context.process
   local root, staging = context.root, context.staging
   local reviewed, rebuild = context.reviewed, context.rebuild
-  return function(package, mode, lock)
+  return function(package, mode, lock, keep_locked)
     local transaction = context.transaction
     task:emit("checking", package.id)
     local exists, marker = owned(package)
@@ -32,7 +33,7 @@ function M.new(context)
       U.check(preview.before_commit == previous_commit, package.id .. ": checkout changed since preview")
     end
     local entry = lock.plugins[package.id]
-    local updating = mode == "update" or mode == "plan"
+    local updating = not keep_locked and (mode == "update" or mode == "plan")
     if updating and exists then
       U.check(
         (not entry or entry.source == package.source) and (entry and entry.commit or marker.commit) == previous_commit,
@@ -46,7 +47,12 @@ function M.new(context)
         package.id .. ": installed version differs from lockfile; use restore() or freeze()"
       )
       task:emit("staged", package.id, { after_commit = commit, unchanged = true })
-      return { package = package, commit = commit, unchanged = true }
+      return {
+        package = package,
+        commit = commit,
+        unchanged = true,
+        manifest = Manifests.at_revision(git, package.dir, package.id, commit),
+      }
     end
     if entry and not updating then
       U.check(entry.source == package.source, package.id .. ": lockfile source differs from spec")
@@ -83,6 +89,7 @@ function M.new(context)
       end
       revision = git(checkout, "rev-parse", "--verify", ref .. "^{commit}")
     end
+    local manifest = Manifests.at_revision(git, checkout, package.id, revision)
     local recipe
     if type(package.build) == "table" then
       recipe = package.build
@@ -105,11 +112,11 @@ function M.new(context)
         package.id,
         { changes = require("plugin_tools.operations.plan").changes(git, checkout, package, previous_commit, revision) }
       )
-      return { package = package, commit = revision, previous_commit = previous_commit }
+      return { package = package, commit = revision, previous_commit = previous_commit, manifest = manifest }
     end
     if unchanged then
       task:emit("staged", package.id)
-      return { package = package, commit = revision, unchanged = true }
+      return { package = package, commit = revision, unchanged = true, manifest = manifest }
     end
     task:emit("checkout", package.id)
     git(checkout, "checkout", "--quiet", "--detach", revision)
@@ -157,6 +164,7 @@ function M.new(context)
       temporary = temporary,
       existed = exists,
       previous_commit = previous_commit,
+      manifest = manifest,
     }
   end
 end

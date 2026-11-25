@@ -30,13 +30,36 @@ function Manager.new(opts)
   end
   local started = vim.uv.hrtime()
   local self = setmetatable({ options = opts, states = {}, stack = {}, started = false }, Manager)
-  self.graph = require("plugin_tools.graph").resolve(opts.specs or {}, opts)
+  local Graph = require("plugin_tools.graph")
+  self.declared_graph = Graph.prepare(opts.specs or {}, opts)
+  local ok, err = pcall(self._read_checkout_graph, self)
+  if not ok then
+    -- Keep package operations available if an installed manifest needs repair.
+    self:_set_checkout_graph(Graph.compose(self.declared_graph))
+    self.manifest_error = err
+  end
   self.timings = { resolve_ms = (vim.uv.hrtime() - started) / 1e6 }
   self.lockfile = U.path(opts.lockfile or (vim.fn.stdpath("config") .. "/plugin-tools-lock.json"))
-  for _, id in ipairs(self.graph.order) do
-    self.states[id] = { phase = "registered", count = 0 }
-  end
   return self
+end
+
+function Manager:_set_checkout_graph(graph)
+  self.checkout_graph = graph
+  self.manifest_error = nil
+  if not self.started then
+    local states = {}
+    for _, id in ipairs(graph.order) do
+      states[id] = self.states[id] or { phase = "registered", count = 0 }
+    end
+    self.graph, self.states = graph, states
+  end
+end
+
+function Manager:_read_checkout_graph()
+  local Graph = require("plugin_tools.graph")
+  local Manifests = require("plugin_tools.manifests")
+  local base = self.declared_graph
+  self:_set_checkout_graph(Graph.compose(base, Manifests.discover(base, Manifests.inspect_checkouts)))
 end
 
 ---Check availability without activation.
@@ -104,6 +127,9 @@ function Manager:start()
     self._profile = require("plugin_tools.profile").new(self)
   end
   local ok, err = pcall(function()
+    if self.manifest_error then
+      self:_read_checkout_graph()
+    end
     require("plugin_tools.startup").run(self)
   end)
   self.timings.start_ms = (vim.uv.hrtime() - self._start_at) / 1e6

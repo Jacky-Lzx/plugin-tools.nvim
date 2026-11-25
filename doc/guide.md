@@ -164,6 +164,11 @@ integration suite is separate from the default runtime tests.
 
 ## Composition and activation
 
+Repositories can declare required packages in a root
+[`plugin-tools.json`](plugin-authoring.md#repository-dependencies). The manager
+installs transitive requirements automatically, and a user spec can override the
+source or configure a dependency by ID.
+
 The following illustrative manifest shows both forms of nesting:
 
 ```lua
@@ -273,6 +278,10 @@ Install/update/restore use a bounded worker pool (default four). Each package is
 cloned and built in a private staging directory. Updates reuse existing Git
 objects with `--reference-if-able --dissociate`; partial clone filters reduce
 unneeded blob transfers when supported by the server. Submodules are initialized.
+Repository manifests are resolved from the target commits, and update previews
+include newly required packages. Applying a preview preserves the previewed
+commits for those dependencies. Packages no longer required are eligible for
+`clean`. Restart after an update to use the new runtime dependency graph.
 Build argv runs without an implicit shell. A Lua build function runs on Neovim's
 main thread; use argv for expensive work.
 
@@ -330,7 +339,8 @@ pair per configuration and do not externally edit checkouts during an operation.
 The entry module is small. Git and JSON lockfile handling load for package
 operations, including automatic installation when a managed package is absent.
 Command rendering loads only when requested. Startup with all packages present
-resolves declarations, checks directories, then assigns `runtimepath` once.
+resolves declarations and local `plugin-tools.json` files, checks directories,
+then assigns `runtimepath` once.
 It does not inspect Git status, read the lockfile, index Lua modules, check
 updates, or create timers. Module availability uses
 Neovim's native runtime lookup. Ready activation is a constant-time state check.

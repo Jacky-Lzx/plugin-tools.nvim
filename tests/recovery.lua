@@ -16,8 +16,7 @@ local function crash(checkpoint, action)
 vim.opt.rtp:prepend(%q)
 local tools=require('plugin_tools')
 local U=require('plugin_tools.util')
-local m=tools.new({root=%q,lockfile=%q,specs={{id='recoverable',source=%q}}})
-if %q=='clean' then m.graph.packages={};m.graph.nodes={};m.graph.order={};m.graph.package_order={} end
+local m=tools.new({root=%q,lockfile=%q,specs=%q=='clean' and {} or {{id='recoverable',source=%q}}})
 local rename=vim.uv.fs_rename
 vim.uv.fs_rename=function(from,to)
  local ok,err=rename(from,to)
@@ -45,8 +44,8 @@ error(err or 'did not reach crash checkpoint')
       vim.fn.getcwd(),
       root,
       lockfile,
-      source,
       action or "update",
+      source,
       checkpoint,
       root,
       checkpoint,

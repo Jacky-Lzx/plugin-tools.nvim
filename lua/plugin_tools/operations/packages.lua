@@ -32,19 +32,19 @@ function M.owned(package)
   return true, marker
 end
 
-function M.selected(manager, opts)
+function M.selected(graph, opts)
   local wanted = {}
   if opts.ids then
     U.check(type(opts.ids) == "table" and vim.islist(opts.ids), "ids must be a list")
     for _, id in ipairs(opts.ids) do
-      local n = manager.graph.nodes[id]
+      local n = graph.nodes[id]
       U.check(n, "unknown plugin " .. tostring(id))
       wanted[n.owner] = true
     end
   end
   local out = {}
-  for _, id in ipairs(manager.graph.package_order) do
-    local p = manager.graph.packages[id]
+  for _, id in ipairs(graph.package_order) do
+    local p = graph.packages[id]
     if p.managed and (not opts.ids or wanted[id]) then
       out[#out + 1] = p
     end

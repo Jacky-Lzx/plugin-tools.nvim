@@ -111,6 +111,21 @@ function M.render(view, window_width)
       for _, step in ipairs(task.result.steps) do
         b:wrap("Recovery " .. step.action .. ": " .. step.dir, "", "PluginToolsWarning")
       end
+    elseif task.action == "plan" and task.result then
+      for _, id in ipairs(task.order) do
+        if not view.manager.graph.nodes[id] then
+          local package = task.items[id]
+          b:wrap(
+            ("Dependency %s  ·  %s → %s"):format(
+              id,
+              (package.before_commit or "missing"):sub(1, 12),
+              package.after_commit:sub(1, 12)
+            ),
+            "",
+            "PluginToolsActive"
+          )
+        end
+      end
     elseif task.action == "clean" and task.result then
       b:wrap(
         "Cleanup " .. (task.result.dry_run and "preview: " or "removed: ") .. table.concat(task.result.packages, ", "),

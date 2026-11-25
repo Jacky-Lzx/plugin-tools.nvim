@@ -21,6 +21,16 @@ def write(path, text):
     path.write_text(text)
 
 
+def commit_fixture(path):
+    subprocess.run(["git", "init", "-q", "-b", "main", str(path)], check=True)
+    subprocess.run(["git", "-C", str(path), "add", "."], check=True)
+    subprocess.run([
+        "git", "-C", str(path), "-c", "user.name=Plugin Tools Test",
+        "-c", "user.email=plugin-tools@example.invalid", "-c", "commit.gpgsign=false",
+        "commit", "-qm", "native startup fixture",
+    ], check=True)
+
+
 with tempfile.TemporaryDirectory(prefix="plugin-tools-startup-") as temporary:
     root = Path(temporary)
     package = root / "package, 中文"
@@ -40,22 +50,26 @@ return {
     # JSON strings are valid Lua strings for these paths (no non-ASCII escapes).
     quote = lambda value: json.dumps(str(value), ensure_ascii=False)
     if AUTO_INSTALL:
-        subprocess.run(["git", "init", "-q", "-b", "main", str(package)], check=True)
-        subprocess.run(["git", "-C", str(package), "add", "."], check=True)
-        subprocess.run([
-            "git", "-C", str(package), "-c", "user.name=Plugin Tools Test",
-            "-c", "user.email=plugin-tools@example.invalid", "-c", "commit.gpgsign=false",
-            "commit", "-qm", "native startup fixture",
-        ], check=True)
+        required = root / "remotes" / "required"
+        write(required / "lua" / "terminal_required.lua", "return { answer = 42 }")
+        write(required / "plugin" / "required.lua", "_G.required_native = (_G.required_native or 0) + 1")
+        commit_fixture(required)
+        write(package / "plugin-tools.json", json.dumps({
+            "dependencies": [{"id": "required", "source": "remotes/required"}],
+        }))
+        commit_fixture(package)
     location = f"source = {quote(package)}" if AUTO_INSTALL else f"dir = {quote(package)}"
     init = root / "init.lua"
     write(init, f"""
 vim.opt.runtimepath:prepend({quote(REPO)})
+local automatic = {str(AUTO_INSTALL).lower()}
 local function snapshot(path)
   vim.fn.writefile({{vim.json.encode({{
     native = _G.native_count or 0, after = _G.after_count or 0,
     backend = package.loaded.terminal_backend ~= nil,
     heavy = package.loaded.terminal_heavy ~= nil,
+    required_native = _G.required_native or 0,
+    required_module = package.loaded.terminal_required ~= nil,
     setup = _G.backend_setup or 0, answer = _G.answer or 0,
     ft = vim.bo.filetype, ftplugin = vim.b.ptspec_loaded == true,
     profile = require('plugin_tools').profile(),
@@ -63,20 +77,24 @@ local function snapshot(path)
   }})}}, path)
 end
 local manager = require('plugin_tools').setup({{
-root = {quote(root / 'managed, 中文')}, lockfile = {quote(root / 'lock.json')}, specs = {{{{
+root = {quote(root / 'managed, 中文')}, lockfile = {quote(root / 'lock.json')},
+url_format = {quote(root / '%s')}, specs = {{{{
   id = 'front', {location}, dependencies = {{'backend'}},
   config = function(ctx)
+    if automatic then assert(ctx.has('required')) end
     vim.api.nvim_create_user_command('PluginToolsTestUse', function()
+      if automatic then assert(require('terminal_required').answer == 42) end
       assert(ctx.use('backend').render() == 'rendered')
       snapshot({quote(warm)})
     end, {{}})
   end,
   children = {{{{ id = 'backend', main = 'terminal_backend', opts = {{answer = 42}} }}}},
 }}}} }})
-assert((manager.last_operation ~= nil) == {str(AUTO_INSTALL).lower()}, 'Unexpected startup installation state')
+assert((manager.last_operation ~= nil) == automatic, 'Unexpected startup installation state')
 if manager.last_operation then
   assert(manager.last_operation.result and not manager.last_operation.result.restart_required)
   assert(manager.states.front.phase == 'ready')
+  assert(manager.states.required.phase == 'mounted' and manager.states.required.count == 0)
 end
 vim.cmd('filetype plugin on')
 vim.api.nvim_create_autocmd('VimEnter', {{once = true, callback = function()
@@ -122,6 +140,7 @@ end}})
         assert any("/ftdetect/example.lua" in file for file in files), files
         assert "startup_ms" not in states["backend"], states["backend"]
         assert before == dict(native=1, after=1, backend=False, heavy=False, setup=0,
+                              required_native=int(AUTO_INSTALL), required_module=False,
                               answer=0, ft="ptspec", ftplugin=True, errors=""), before
         os.write(master, b":PluginToolsTestUse\r")
         after = wait_file(warm)
@@ -131,6 +150,7 @@ end}})
         assert backend["activation"] == "on demand" and backend["deferred_ms"] > 0, backend
         assert "startup_ms" not in backend, backend
         assert after == dict(native=1, after=1, backend=True, heavy=True, setup=1,
+                             required_native=int(AUTO_INSTALL), required_module=AUTO_INSTALL,
                              answer=42, ft="ptspec", ftplugin=True, errors=""), after
         warm.unlink()
         os.write(master, b":PluginToolsTestUse\r")

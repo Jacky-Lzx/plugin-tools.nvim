@@ -166,7 +166,7 @@ function View:operate(action, opts)
     end
     table.sort(ids)
     for _, id in ipairs(ids) do
-      if not self.manager.graph.nodes[id] then
+      if not self.manager.checkout_graph.nodes[id] then
         vim.notify("PluginTools: " .. id .. " is inactive; enable it in the manifest first", vim.log.levels.WARN)
         return
       end

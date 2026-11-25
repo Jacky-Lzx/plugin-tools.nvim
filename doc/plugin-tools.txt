@@ -160,6 +160,17 @@ declared availability, without initialization or activation ordering. `after`
 explicitly requires initialization of other nodes first. Optional references
 may be absent.
 
+A repository can declare required packages with a root `plugin-tools.json`:
+>
+  { "dependencies": [{ "id": "base-tools.nvim",
+                       "source": "Jacky-Lzx/base-tools.nvim" }] }
+<
+Declare the main package in `specs`. Installation, update and restore follow
+these requirements at the target commits and lock the managed packages. A
+selected user spec for the same ID controls source and configuration. Automatic
+dependencies mount at startup and skip manager-driven setup; `ctx.use()` still
+requires a `main` module. Update previews list newly required packages.
+
 `ctx` provides `id`, `dir`, `opts` and dependency-only `has(id)`, `mount(id)`,
 `activate(id)`, `use(id)` closures. `use()` initializes the target once and
 returns `require(main)`. The plugin decides when to call it. Context functions

@@ -111,6 +111,9 @@ present, startup runs no Git commands and does not read the lockfile. Keep
 `auto_install` defaults to `true` for both bootstrap and ordinary `setup()`.
 Set it to `false` in the setup options to install packages explicitly with
 `:PluginTools install`; use `strict = false` to enter Neovim with missing plugins.
+Plugins can ship a root [`plugin-tools.json`](doc/plugin-authoring.md#repository-dependencies)
+to have required dependencies installed automatically. Declare the main plugin
+in `specs` and add dependency specs only when you need local overrides or configuration.
 
 Update plugin-tools.nvim itself with `:PluginTools update plugin-tools.nvim`, or
 include it in `:PluginTools plan` followed by `:PluginTools apply`. Restart after
