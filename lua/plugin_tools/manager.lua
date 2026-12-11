@@ -21,7 +21,7 @@ Manager.__index = Manager
 ---@param opts? plugin_tools.Options
 ---@return plugin_tools.Manager
 function Manager.new(opts)
-  U.check(vim.fn.has("nvim-0.11") == 1, "Neovim 0.11+ is required")
+  U.check(vim.fn.has("nvim-0.13.0") == 1, "Neovim 0.13.0+ is required")
   assert(opts == nil or type(opts) == "table", "plugin-tools: new expects a table")
   opts = vim.deepcopy(opts or {})
   U.check(opts.auto_install == nil or type(opts.auto_install) == "boolean", "auto_install must be boolean")

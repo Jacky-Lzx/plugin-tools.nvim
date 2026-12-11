@@ -21,7 +21,7 @@ CONTENTS                                                        *plugin-tools*
 ==============================================================================
 QUICK START                                          *plugin-tools-quickstart*
 
-Requires Neovim 0.11+. Git is required for package operations. Setup installs
+Requires Neovim 0.13.0+. Git is required for package operations. Setup installs
 missing managed packages by default; `auto_install=false` disables this. To
 install plugin-tools.nvim itself, see |plugin-tools-bootstrap| and the
 init.lua loader in README.md.
@@ -42,7 +42,7 @@ Check the minimum Neovim version and feature dependencies first. Run
 the README are configuration examples unless explicitly documented as plugin
 defaults. Keep one owner for each overridden UI or mapping.
 
-plugin-tools.nvim requires Neovim 0.11+; Git is needed for package operations.
+plugin-tools.nvim requires Neovim 0.13.0+; Git is needed for package operations.
 
 HELP INDEXING                                             *plugin-tools-help*
 

@@ -83,7 +83,7 @@ local metadata = cache .. "/index.json"
 local command, calls = vim.api.nvim_cmd, 0
 vim.api.nvim_cmd = function(cmd, opts)
   if cmd.cmd == "helptags" then calls = calls + 1 end
-  return command(cmd, opts)
+  return command(cmd, opts or {})
 end
 for _, order in ipairs({ { "name", "stamp" }, { "stamp", "name" } }) do
   local index = vim.json.decode(table.concat(vim.fn.readfile(metadata), "\n"))

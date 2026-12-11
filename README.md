@@ -36,7 +36,7 @@ Captured from an isolated offline demo. [Recreate the screenshots](doc/screensho
 
 ## Requirements
 
-Neovim **0.11+**. Git is required for installation and updates. Startup installs
+Neovim **0.13.0+**. Git is required for installation and updates. Startup installs
 missing managed plugins by default; set `auto_install = false` to disable this.
 
 ## Installation
