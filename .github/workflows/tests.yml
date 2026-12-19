@@ -23,11 +23,9 @@ jobs:
         with:
           token: ${{ github.token }}
           version: v2.6.0
-          args: --check lua tests examples
-      - name: Install pinned sibling fixtures
-        run: python3 tests/run.py fixtures
-      - name: Registered runtime and UI tests
-        run: sh tests/run.sh default --locked --output "$RUNNER_TEMP/test-results"
+          args: --check bootstrap.lua lua tests examples doc/screenshots
+      - name: Run unit and terminal tests with isolated dependencies
+        run: nvim -l tests/run.lua all --remote --output "$RUNNER_TEMP/test-results"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

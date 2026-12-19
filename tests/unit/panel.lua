@@ -52,7 +52,9 @@ H.case("panel is searchable, preserves selection and exposes configuration detai
   assert(view.selected.panel)
   -- Directory filtering is also supported; this fixture's root contains panel.
   H.eq(manager:open().buf, view.buf)
-  local completed = require("plugin_tools.command").complete(manager, "pa", "PluginTools update pa", 21)
+  local unregister = require("plugin_tools.commands").register(manager)
+  local completed = vim.fn.getcompletion("PluginTools update pa", "cmdline")
+  unregister()
   H.eq(completed, { "panel" })
 end)
 

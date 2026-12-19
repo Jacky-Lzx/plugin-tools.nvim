@@ -64,7 +64,7 @@ contracts. Do not rename public interfaces for cosmetic consistency.
 Plugin checks run in the existing registered unit suites:
 
 ```sh
-python3 tests/run.py unit --filter docs
+nvim -l tests/run.lua unit/docs
 ```
 
 The configuration runs the same checker locally:

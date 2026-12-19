@@ -1,4 +1,6 @@
 ---@class plugin_tools.API
+---@field version string
+---@field dispose fun(): boolean?, string?
 ---@field start fun(): plugin_tools.Manager
 ---@field has fun(id: string): boolean
 ---@field mount fun(id: string, cause?: plugin_tools.Trigger): plugin_tools.Manager
@@ -16,7 +18,7 @@
 ---@field clean fun(opts?: plugin_tools.OperationOptions): plugin_tools.Task Preview unused managed packages; dry_run=false removes them.
 ---@field plan fun(opts?: plugin_tools.OperationOptions): plugin_tools.Task Preview exact update revisions, builds and Git changes.
 ---@field recover fun(opts?: plugin_tools.OperationOptions): plugin_tools.Task Preview an interrupted transaction; dry_run=false applies recovery.
-local M = {}
+local M = { version = require("plugin_tools.version") }
 local current
 
 ---Create an isolated manager; call :start() when packages should be mounted.
@@ -31,23 +33,27 @@ end
 ---@return plugin_tools.Manager
 function M.setup(opts)
   assert(opts == nil or type(opts) == "table", "plugin-tools.nvim: setup expects a table")
-  opts = vim.deepcopy(opts or {})
-  assert(not current, "plugin-tools: setup() may only be called once; use new() for isolated instances")
+  assert(not current or current.disposed, "plugin-tools: setup() may only be called once; dispose() first or use new()")
   local manager = M.new(opts)
+  require("plugin_tools.lifecycle").register(manager)
+  -- Keep diagnostics and repair operations available after a startup failure.
   current = manager
-  if not opts or opts.commands ~= false then
-    require("plugin_tools.user_command").create("PluginTools", function(args)
-      require("plugin_tools.command").run(current, args.fargs)
-    end, {
-      nargs = "*",
-      complete = function(lead, line, cursor)
-        return require("plugin_tools.command").complete(current, lead, line, cursor)
-      end,
-      desc = "Manage plugin-tools packages",
-    })
-  end
   manager:start()
   return manager
+end
+
+---Release the default manager without unloading third-party plugins.
+---@return boolean? success
+---@return string? error
+function M.dispose()
+  if current then
+    local ok, err = current:dispose()
+    if not ok then
+      return nil, err
+    end
+    current = nil
+  end
+  return true
 end
 
 for _, method in ipairs({
@@ -70,7 +76,7 @@ for _, method in ipairs({
   "recover",
 }) do
   M[method] = function(...)
-    assert(current, "plugin-tools: call setup() first, or use new()")
+    assert(current and not current.disposed, "plugin-tools: call setup() first, or use new()")
     return current[method](current, ...)
   end
 end

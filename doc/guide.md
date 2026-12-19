@@ -13,9 +13,10 @@ The [README bootstrap example](../README.md#installation) provides automatic
 first installation and self updates. For an existing local checkout or manual
 installation, use the explicit setup below.
 
-Add this checkout to `runtimepath` in `init.lua`, before native plugin loading:
+Add both checkouts to `runtimepath` in `init.lua`, before native plugin loading:
 
 ```lua
+vim.opt.runtimepath:prepend(vim.fn.expand("~/src/neovim-plugins/base-tools.nvim"))
 vim.opt.runtimepath:prepend(vim.fn.expand("~/src/neovim-plugins/plugin-tools.nvim"))
 require("plugin_tools").setup(require("my_plugin_specs"))
 ```
@@ -86,7 +87,7 @@ Use this entry point on every startup; do not also call `plugin_tools.setup()`.
 On the first run, the README loader clones a disposable seed. Bootstrap uses that
 seed's package operations to install the official checkout and, by default, all
 selected packages, honoring an existing lockfile. With `auto_install = false`,
-the seed installs only plugin-tools.nvim itself; other packages use explicit
+the seed installs plugin-tools.nvim and its required base-tools.nvim dependency. Other packages use explicit
 installation. Seed modules are unloaded before setup loads the installed version.
 Git clone or installation failures stop startup;
 the seed is removed by the loader, and the normal transaction protects packages
@@ -159,7 +160,7 @@ can use it. If your editor does not discover plugin libraries, add the installed
 LuaLS. Annotations do not load the manager at runtime.
 
 To verify completion and valid/invalid configuration diagnostics with a local
-`lua-language-server` executable, run `python3 tests/run.py lsp`. This optional
+`lua-language-server` executable, run `nvim -u NONE -i NONE -l tests/lsp.lua`. This optional
 integration suite is separate from the default runtime tests.
 
 ## Composition and activation
@@ -325,12 +326,16 @@ pair per configuration and do not externally edit checkouts during an operation.
 ## Code organization
 
 - `init.lua` exposes the public API; `manager.lua` owns instance state and activation.
+- `config.lua` validates each manager's options. `requirements.lua` checks the editor
+  and base-tools versions during startup and health checks.
+- `commands.lua` defines the action menu, completion and dispatch. `lifecycle.lua`
+  owns filetype activation and manager resource cleanup.
 - `startup.lua` coordinates readiness, automatic installation, runtime mounting
   and startup activation. `runtime.lua` owns runtimepath ordering and native scripts.
-- `operations.lua` coordinates package actions. `operations/` contains process
+- `operations/init.lua` coordinates package actions. `operations/` contains process
   workers, checkout preparation, package ownership, update diffs and crash recovery.
 - `transaction.lua` owns journaling, checkout publication, rollback and staging cleanup.
-- `ui.lua` owns windows and input. `ui/render.lua` composes the text builder,
+- `ui/init.lua` owns windows and input. `ui/render.lua` composes the text builder,
   plugin rows, details and auxiliary views in `ui/`.
 - `bootstrap.lua` remains standalone so a disposable clone can install the manager.
 
@@ -340,7 +345,7 @@ The entry module is small. Git and JSON lockfile handling load for package
 operations, including automatic installation when a managed package is absent.
 Command rendering loads only when requested. Startup with all packages present
 resolves declarations and local `plugin-tools.json` files, checks directories,
-then assigns `runtimepath` once.
+then mounts runtimes. A declared base-tools checkout can be mounted early for command registration.
 It does not inspect Git status, read the lockfile, index Lua modules, check
 updates, or create timers. Module availability uses
 Neovim's native runtime lookup. Ready activation is a constant-time state check.

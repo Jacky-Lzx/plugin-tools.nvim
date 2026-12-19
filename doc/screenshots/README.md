@@ -17,7 +17,7 @@ are manufactured for the images.
 
 ## Update all images
 
-Requires Python **3.9+**, Neovim **0.11+**, Git and `rsvg-convert` on PATH, on macOS
+Requires Python **3.9+**, Neovim **0.13+**, a sibling base-tools.nvim checkout, Git and `rsvg-convert` on PATH, on macOS
 or Linux. No Python packages, desktop session, Nerd Font or network are needed.
 The checked-in PNGs use Neovim 0.12.6, rsvg-convert 2.63.3 and Menlo on macOS.
 
@@ -69,6 +69,6 @@ near the end of `capture.py`. `COLS` and `ROWS` at the top control the captured
 terminal size. After regenerating, inspect all four PNGs and run:
 
 ```sh
-python3 tests/run.py unit --filter docs
-python3 tests/run.py format
+nvim -l tests/run.lua unit/docs
+stylua --check bootstrap.lua lua tests examples doc/screenshots
 ```

@@ -19,7 +19,15 @@ function H.raises(fn, pattern)
 end
 
 function H.case(name, fn)
-  fn()
+  -- These scenarios run in order and share real Git repositories. Preserve
+  -- their setup order while reporting individual results to the Lua runner.
+  local ok, err = xpcall(fn, debug.traceback)
+  if vim.g.base_test_results then
+    require("base_tools.test.reporter").record(ok and "passed" or "failed", name, err)
+  end
+  if not ok then
+    error(err, 0)
+  end
   H.count = H.count + 1
   print("PASS " .. name)
 end

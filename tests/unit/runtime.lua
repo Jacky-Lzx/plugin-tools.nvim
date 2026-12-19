@@ -11,6 +11,7 @@ return { setup = function(opts) _G.backend_opts = opts end, render = function() 
 ]]
   )
   local trigger
+  require("plugin_tools.help").prepare(vim.fn.getcwd())
   local system, glob, readfile = vim.system, vim.fn.globpath, io.open
   vim.system = function()
     error("process spawned during startup")

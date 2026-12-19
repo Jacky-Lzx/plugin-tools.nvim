@@ -41,6 +41,7 @@ return {setup = function(opts) _G.optional_answer = opts.answer end}
         write(project, "return {{id='notes', opts={answer=42}}}" if enabled else "return {}")
         init = root / "init.lua"
         write(init, f"""
+vim.opt.rtp:prepend(vim.env.BASE_TOOLS_PATH or "../base-tools.nvim")
 vim.opt.runtimepath:prepend({quote(REPO)})
 local specs = {{{{
   id = 'notes', dir = {quote(package)}, optional = true,

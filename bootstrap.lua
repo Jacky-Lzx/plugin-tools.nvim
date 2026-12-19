@@ -11,7 +11,7 @@ end
 ---@param options? plugin_tools.BootstrapOptions
 ---@return plugin_tools.Manager
 function M.setup(options)
-  assert(vim.fn.has("nvim-0.11") == 1, "plugin-tools: Neovim 0.11+ is required")
+  assert(dofile(checkout .. "/lua/plugin_tools/requirements.lua").editor())
   assert(options == nil or type(options) == "table", "plugin-tools: bootstrap expects a table")
   for name in pairs(package.loaded) do
     assert(

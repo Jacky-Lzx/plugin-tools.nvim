@@ -36,7 +36,10 @@ Captured from an isolated offline demo. [Recreate the screenshots](doc/screensho
 
 ## Requirements
 
-Neovim **0.13.0+**. Git is required for installation and updates. Startup installs
+Neovim **0.13+** and [base-tools.nvim](https://github.com/Jacky-Lzx/base-tools.nvim)
+**^0.1.28** are required. Bootstrap installs base-tools through the manager's
+[dependency manifest](plugin-tools.json), including on first installation with
+`auto_install = false`. Git is required for installation and updates. Startup installs
 missing managed plugins by default; set `auto_install = false` to disable this.
 
 ## Installation
@@ -123,6 +126,8 @@ options, failure recovery and migration.
 For manual installation, clone into Neovim's native package directory:
 
 ```sh
+git clone https://github.com/Jacky-Lzx/base-tools.nvim.git \
+  "${XDG_DATA_HOME:-$HOME/.local/share}/nvim/site/pack/tools/start/base-tools.nvim"
 git clone https://github.com/Jacky-Lzx/plugin-tools.nvim.git \
   "${XDG_DATA_HOME:-$HOME/.local/share}/nvim/site/pack/tools/start/plugin-tools.nvim"
 ```
@@ -135,11 +140,20 @@ require("plugin_tools").setup({ specs = {} })
 
 ## Usage
 
+`:PluginTools` opens the action menu. Use `:PluginTools status` for a mapping
+that opens the package panel directly. The menu uses selection-tools when
+available and falls back to `vim.ui.select`.
+
 ```vim
 :PluginTools
+:PluginTools status
 :PluginTools profile
 :PluginTools explain {id}
 ```
+
+Call `require("plugin_tools").dispose()` before setting up another default
+manager. Disposal releases the command, panel and event handlers. Loaded
+plugins and their runtime paths remain in the session.
 
 ## Documentation
 
@@ -153,8 +167,8 @@ require("plugin_tools").setup({ specs = {} })
 Run from the repository root:
 
 ```sh
-python3 tests/run.py unit --filter docs
-python3 tests/run.py default
+nvim -l tests/run.lua unit/docs
+nvim -l tests/run.lua all
 ```
 
 Refresh the screenshots after UI changes (requires `rsvg-convert`):

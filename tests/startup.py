@@ -61,6 +61,7 @@ return {
     location = f"source = {quote(package)}" if AUTO_INSTALL else f"dir = {quote(package)}"
     init = root / "init.lua"
     write(init, f"""
+vim.opt.rtp:prepend(vim.env.BASE_TOOLS_PATH or "../base-tools.nvim")
 vim.opt.runtimepath:prepend({quote(REPO)})
 local automatic = {str(AUTO_INSTALL).lower()}
 local function snapshot(path)

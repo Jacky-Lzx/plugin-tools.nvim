@@ -26,6 +26,7 @@ for case in ("early", "filetype", "late"):
         quote = lambda p: json.dumps(str(p), ensure_ascii=False)
         init = root / "init.lua"
         init.write_text(f"""
+vim.opt.rtp:prepend(vim.env.BASE_TOOLS_PATH or "../base-tools.nvim")
 vim.opt.runtimepath:prepend({quote(repo)})
 vim.filetype.add({{extension = {{demandft = 'demandft'}}}})
 vim.cmd('filetype plugin on')

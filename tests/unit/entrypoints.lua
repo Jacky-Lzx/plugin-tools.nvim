@@ -17,7 +17,7 @@ H.case("default manager commands inspect and finish asynchronous operations", fu
   vim.cmd("PluginTools profile")
   assert(table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), "\n"):find("Startup stages", 1, true))
   assert(Tools.profile().timings.enabled)
-  H.eq(require("plugin_tools.command").complete(manager, "prof", "PluginTools prof", 16), { "profile" })
+  H.eq(vim.fn.getcompletion("PluginTools prof", "cmdline"), { "profile" })
   vim.cmd("PluginTools explain local")
   assert(table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), "\n"):find("Referenced by", 1, true))
   vim.cmd.close()
@@ -50,7 +50,7 @@ H.case("health reads state and help tags resolve", function()
   end
   require("plugin_tools.health").check()
   vim.health = health
-  assert(#captured == 3 and captured[3] == "Details: :PluginTools", "Health stays compact")
+  assert(#captured == 4 and captured[4] == "Details: :PluginTools status", "Health stays compact")
   H.write(H.root .. "/doc/plugin-tools.txt", table.concat(vim.fn.readfile("doc/plugin-tools.txt"), "\n"))
   vim.api.nvim_cmd({ cmd = "helptags", args = { H.root .. "/doc" } }, {})
   vim.cmd("help plugin-tools-api")

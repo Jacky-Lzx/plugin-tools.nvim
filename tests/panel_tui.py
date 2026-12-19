@@ -20,6 +20,7 @@ with tempfile.TemporaryDirectory(prefix="plugin-tools-panel-") as directory:
     cancel_ready = root / "cancel-ready"
     quote = lambda value: json.dumps(str(value))
     init.write_text(f"""
+vim.opt.rtp:prepend(vim.env.BASE_TOOLS_PATH or "../base-tools.nvim")
 vim.opt.rtp:prepend({quote(repo)})
 local H = dofile({quote(repo / 'tests/helpers.lua')})
 local source = H.repo('panel')
@@ -32,17 +33,19 @@ local view
 local function press_stage(name) vim.fn.writefile({{name}}, {quote(stage)}) end
 vim.api.nvim_create_autocmd('VimEnter', {{once=true,callback=function()
  vim.schedule(function()
-  vim.cmd('PluginTools')
+  vim.cmd('PluginTools status')
   view = m:open()
   for row,id in pairs(view.rows) do if id=='panel' then vim.api.nvim_win_set_cursor(0,{{row,0}}) end end
-  press_stage('install')
+  press_stage('select')
  end)
 end}})
 local timer=vim.uv.new_timer()
 timer:start(20,20,vim.schedule_wrap(function()
  if not view then return end
  local text=table.concat(vim.api.nvim_buf_get_lines(view.buf,0,-1,false),'\\n')
- if m.last_operation and m.last_operation.done and not _G.ready then
+ if view.selected.panel and not _G.selected then
+  _G.selected=true;press_stage('install')
+ elseif m.last_operation and m.last_operation.done and not _G.ready then
   assert(not m.last_operation.error,m.last_operation.error)
   _G.ready=true
   press_stage('details')
@@ -104,7 +107,7 @@ end))
     process = subprocess.Popen(["nvim", "-u", str(init), "-i", "NONE"], cwd=repo,
                                env=env, stdin=slave, stdout=slave, stderr=slave)
     os.close(slave)
-    actions = {"install": b" i", "details": b"\r", "log": b"l", "profile": b"P", "sort": b"t", "help": b"?",
+    actions = {"select": b" ", "install": b"i", "details": b"\r", "log": b"l", "profile": b"P", "sort": b"t", "help": b"?",
                "narrow": None, "wide": None, "return": b"?", "status": b"P", "preview": b"p", "inactive": b"I", "update": b"u", "cancel": b"x", "close": b"q"}
     handled = set()
     output = bytearray()
@@ -126,6 +129,8 @@ end))
                     os.kill(process.pid, signal.SIGWINCH)
                 else:
                     os.write(master, actions[name])
+        if process.poll() is None and time.monotonic() >= deadline:
+            raise AssertionError(f"Timed out at {name}: {output.decode(errors='replace')[-3500:]}")
         process.wait(timeout=2)
         assert process.returncode == 0 and handled == set(actions), output.decode(errors="replace")[-5000:]
         assert b"optional-template" in output and b"Operation cancelled" in output, output.decode(errors="replace")[-5000:]

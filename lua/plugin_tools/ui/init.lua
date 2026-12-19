@@ -1,3 +1,4 @@
+local context = require("plugin_tools.context")
 local Render = require("plugin_tools.ui.render")
 local Style = require("plugin_tools.ui.style")
 local namespace = vim.api.nvim_create_namespace("plugin-tools-panel")
@@ -161,13 +162,13 @@ function View:operate(action, opts)
       ids = { self:current() }
     end
     if #ids == 0 then
-      vim.notify("PluginTools: select a plugin first", vim.log.levels.WARN)
+      context:notify("select a plugin first", vim.log.levels.WARN)
       return
     end
     table.sort(ids)
     for _, id in ipairs(ids) do
       if not self.manager.checkout_graph.nodes[id] then
-        vim.notify("PluginTools: " .. id .. " is inactive; enable it in the manifest first", vim.log.levels.WARN)
+        context:notify(id .. " is inactive; enable it in the manifest first", vim.log.levels.WARN)
         return
       end
     end
@@ -175,10 +176,17 @@ function View:operate(action, opts)
   end
   local ok, task = pcall(self.manager[action], self.manager, opts)
   if not ok then
-    vim.notify(tostring(task), vim.log.levels.ERROR)
+    context:notify(tostring(task), vim.log.levels.ERROR)
     return
   end
   self:attach(task)
+end
+
+function M.close(manager)
+  local view = views[manager]
+  if view and view:valid() then
+    vim.api.nvim_buf_delete(view.buf, { force = true })
+  end
 end
 
 function M.refresh(manager)
@@ -310,7 +318,7 @@ function M.open(manager, opts)
     end, "Preview cleanup")
     map("a", function()
       if not manager.last_plan then
-        vim.notify("PluginTools: create a plan with p first", vim.log.levels.WARN)
+        context:notify("create a plan with p first", vim.log.levels.WARN)
         return
       end
       view:operate("update", { plan = manager.last_plan })

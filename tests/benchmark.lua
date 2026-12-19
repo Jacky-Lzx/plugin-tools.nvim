@@ -1,3 +1,4 @@
+vim.opt.rtp:prepend(vim.env.BASE_TOOLS_PATH or "../base-tools.nvim")
 -- Fresh-process worker. The fixture is prepared outside the measured interval.
 vim.opt.runtimepath:prepend(vim.fn.getcwd())
 local count = tonumber(vim.env.PLUGIN_TOOLS_BENCH_COUNT) or 100

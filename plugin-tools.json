@@ -1,0 +1,5 @@
+{
+  "dependencies": [
+    { "id": "base-tools.nvim", "source": "Jacky-Lzx/base-tools.nvim" }
+  ]
+}

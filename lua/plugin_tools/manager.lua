@@ -2,6 +2,11 @@ local U = require("plugin_tools.util")
 ---@class plugin_tools.Manager
 ---@field options plugin_tools.Options
 ---@field started boolean
+---@field starting? boolean
+---@field disposed? boolean
+---@field dependency_version? string
+---@field unregister? fun()
+---@field stop_watching? fun()
 ---@field lockfile string
 ---@field timings plugin_tools.Timings
 ---@field last_operation? plugin_tools.Task
@@ -21,17 +26,12 @@ Manager.__index = Manager
 ---@param opts? plugin_tools.Options
 ---@return plugin_tools.Manager
 function Manager.new(opts)
-  U.check(vim.fn.has("nvim-0.13.0") == 1, "Neovim 0.13.0+ is required")
-  assert(opts == nil or type(opts) == "table", "plugin-tools: new expects a table")
-  opts = vim.deepcopy(opts or {})
-  U.check(opts.auto_install == nil or type(opts.auto_install) == "boolean", "auto_install must be boolean")
-  if opts.auto_install == nil then
-    opts.auto_install = true
-  end
+  assert(require("plugin_tools.requirements").editor())
+  opts = require("plugin_tools.config").resolve(opts)
   local started = vim.uv.hrtime()
   local self = setmetatable({ options = opts, states = {}, stack = {}, started = false }, Manager)
   local Graph = require("plugin_tools.graph")
-  self.declared_graph = Graph.prepare(opts.specs or {}, opts)
+  self.declared_graph = Graph.prepare(opts.specs, opts)
   local ok, err = pcall(self._read_checkout_graph, self)
   if not ok then
     -- Keep package operations available if an installed manifest needs repair.
@@ -116,10 +116,13 @@ end
 ---Check/install missing packages, mount runtimes and activate startup declarations once.
 ---@return plugin_tools.Manager
 function Manager:start()
+  U.check(not self.disposed and not self.starting, "manager is disposed or starting")
   U.check(not self.start_error, "previous startup failed: " .. tostring(self.start_error))
   if self.started then
     return self
   end
+  require("plugin_tools.requirements").prepare(self)
+  self.starting = true
   self._start_at = vim.uv.hrtime()
   self.timings.enabled = self.options.profile ~= false
   self._profile = nil
@@ -132,6 +135,7 @@ function Manager:start()
     end
     require("plugin_tools.startup").run(self)
   end)
+  self.starting = false
   self.timings.start_ms = (vim.uv.hrtime() - self._start_at) / 1e6
   if not ok and not self.started then
     self.timings.mount_ms = self.timings.start_ms
@@ -289,6 +293,7 @@ end
 ---@param opts? plugin_tools.OpenOptions
 ---@return table view
 function Manager:open(opts)
+  U.check(not self.disposed, "manager is disposed")
   return require("plugin_tools.ui").open(self, opts)
 end
 
@@ -332,8 +337,16 @@ end
 
 for _, operation in ipairs({ "install", "update", "restore", "freeze", "clean", "plan", "recover" }) do
   Manager[operation] = function(self, opts)
+    U.check(not self.disposed, "manager is disposed")
     return require("plugin_tools.operations").run(self, operation, opts or {})
   end
+end
+
+---Release resources owned by this manager.
+---@return boolean? success
+---@return string? error
+function Manager:dispose()
+  return require("plugin_tools.lifecycle").dispose(self)
 end
 
 return Manager

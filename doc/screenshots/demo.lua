@@ -133,6 +133,7 @@ end
 
 if arg and arg[1] == "prepare" then
   local repo = assert(vim.env.PLUGIN_TOOLS_CAPTURE_REPO)
+  vim.opt.rtp:prepend(vim.env.BASE_TOOLS_PATH or vim.fs.dirname(repo) .. "/base-tools.nvim")
   vim.o.runtimepath = vim.fn.escape(repo, ",\\") .. "," .. vim.o.runtimepath
   M.prepare()
 end

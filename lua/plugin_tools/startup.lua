@@ -54,7 +54,7 @@ function M.run(manager)
   local ok, err = pcall(function()
     for _, id in ipairs(manager.graph.order) do
       if #manager.graph.nodes[id].ft > 0 then
-        require("plugin_tools.triggers").watch(manager)
+        require("plugin_tools.lifecycle").watch(manager)
         return
       end
     end

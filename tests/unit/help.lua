@@ -209,10 +209,12 @@ H.case("malformed documentation warns without preventing runtime startup", funct
   end
   local m = manager(dir)
   H.eq(m.states["help-fixture"].phase, "mounted")
-  assert(vim.wait(1000, function()
-    return #warnings > 0
-  end))
-  assert(warnings[1]:find("cannot index help", 1, true))
+  assert(
+    vim.wait(1000, function()
+      return table.concat(warnings, "\n"):find("cannot index help", 1, true) ~= nil
+    end),
+    vim.inspect(warnings)
+  )
   vim.notify = notify
 end)
 

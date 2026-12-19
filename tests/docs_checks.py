@@ -148,7 +148,7 @@ def main():
         errors.append("README.md: missing standalone native setup example")
     if errors:
         raise SystemExit("\n".join(errors))
-    fixtures = []
+    fixtures = json.loads(os.environ.get("BASE_TEST_PATHS", "[]"))
     manifest = ROOT / "tests/cases.json"
     if manifest.exists():
         for value in json.loads(manifest.read_text()).get("defaults", {}).values():

@@ -3,25 +3,30 @@
 ==============================================================================
 CONTENTS                                                        *plugin-tools*
 
-  Quick start         |plugin-tools-quickstart|
-  Setup               |plugin-tools-setup|
-  Bootstrap           |plugin-tools-bootstrap|
-  Composition         |plugin-tools-composition|
-  Commands            |plugin-tools-commands|
-  Panel keys          |plugin-tools-keys|
-  Help indexing       |plugin-tools-help|
-  Options             |plugin-tools-options|
-  Lua API             |plugin-tools-api|
-  Typed configuration |plugin-tools-types|
-  Profiling           |plugin-tools-profile|
-  Lifecycle           |plugin-tools-lifecycle|
-  Plugin authoring    |plugin-tools-authoring|
-  Troubleshooting     |plugin-tools-troubleshooting|
+  Quick start              |plugin-tools-quickstart|
+  Setup                    |plugin-tools-setup|
+  Lifecycle                |plugin-tools-lifecycle|
+  Commands                 |plugin-tools-commands|
+  Lua API                  |plugin-tools-api|
+  Options                  |plugin-tools-options|
+  Bootstrap                |plugin-tools-bootstrap|
+  Composition              |plugin-tools-composition|
+  Panel keys               |plugin-tools-keys|
+  Help indexing            |plugin-tools-help|
+  Typed configuration      |plugin-tools-types|
+  Profiling                |plugin-tools-profile|
+  Plugin authoring         |plugin-tools-authoring|
+  API and command details  |plugin-tools-reference-lua-api-and-commands|
+  Command ownership        |plugin-tools-reference-command-ownership|
+  Health and inspection    |plugin-tools-reference-health-and-inspection|
+  Troubleshooting          |plugin-tools-troubleshooting|
 
 ==============================================================================
 QUICK START                                          *plugin-tools-quickstart*
 
-Requires Neovim 0.13.0+. Git is required for package operations. Setup installs
+Requires Neovim 0.13+ and base-tools.nvim ^0.1.28. Bootstrap installs both
+plugins. Manual installations must make both available on 'runtimepath'.
+Git is required for package operations. Setup installs
 missing managed packages by default; `auto_install=false` disables this. To
 install plugin-tools.nvim itself, see |plugin-tools-bootstrap| and the
 init.lua loader in README.md.
@@ -35,38 +40,18 @@ feature contracts are documented in this reference. Public installation and
 package-manager examples are in README.md.
 
 ==============================================================================
-TROUBLESHOOTING                                 *plugin-tools-troubleshooting*
-
-Check the minimum Neovim version and feature dependencies first. Run
-`:checkhealth plugin_tools` to inspect availability. Global mappings shown in
-the README are configuration examples unless explicitly documented as plugin
-defaults. Keep one owner for each overridden UI or mapping.
-
-plugin-tools.nvim requires Neovim 0.13.0+; Git is needed for package operations.
-
-HELP INDEXING                                             *plugin-tools-help*
-
-Mounted plugins and plugin-tools itself get automatic help indexes, including
-local development checkouts with missing or outdated `doc/tags`. Indexes live
-under the Neovim cache directory, in plugin-tools/help/. Help jumps open the
-original documentation; plugin directories are never modified by this step.
-Read-only checkouts are supported.
-
-On startup, file names, sizes and timestamps determine whether an index needs
-rebuilding. Unchanged documents reuse the cached index. Document changes are
-picked up on the next startup. Packages with `mount="on-demand"` get their
-indexes when mounted; indexing does not activate them. Invalid help files or
-cache write failures produce a warning without preventing plugin startup.
-
 SETUP                                                     *plugin-tools-setup*
+
 >lua
-  vim.opt.rtp:prepend('/path/to/plugin-tools.nvim')
-  require('plugin_tools').setup({
-    specs = {
-      { id = 'my-plugin', dir = '/path/to/my-plugin', main = 'my_plugin' },
-    },
-  })
+    vim.opt.rtp:prepend('/path/to/base-tools.nvim')
+    vim.opt.rtp:prepend('/path/to/plugin-tools.nvim')
+    require('plugin_tools').setup({
+      specs = {
+        { id = 'my-plugin', dir = '/path/to/my-plugin', main = 'my_plugin' },
+      },
+    })
 <
+
 Call `setup()` during init.lua, before native plugin loading.
 `auto_install=true` installs absent managed packages before mounting or
 configuration, honoring locked revisions. Existing checkouts are not inspected
@@ -85,160 +70,90 @@ Git or read the lockfile. If startup fails after manager creation, status,
 health checks and package commands remain available; initialization errors are
 retained and are not automatically retried.
 
-BOOTSTRAP                                             *plugin-tools-bootstrap*
+==============================================================================
+LIFECYCLE                                             *plugin-tools-lifecycle*
+                                       *plugin-tools-reference-setup-contract*
 
-The standalone `dofile(path .. "/bootstrap.lua").setup(options)` entry point
-returns the default manager. Call it during init.lua before loading any
-`plugin_tools` modules, instead of calling `plugin_tools.setup()` separately.
-The README loader obtains a temporary seed only if `root/plugin-tools.nvim` is
-absent, and removes that seed on success or failure.
+`setup(nil)` creates the singleton with defaults. Configuration must be a
+table; caller-owned tables are copied before use. Invalid configuration types
+do not replace live handlers or commands. Calling setup again is rejected;
+manager `start()` is idempotent. The singleton manager accepts setup once; use
+`new(opts)` for another isolated manager.
 
-`options` accepts the ordinary manager options and a bootstrap-only `self`
-table:
-  `self.source`   Git source; defaults to `"Jacky-Lzx/plugin-tools.nvim"`
-  `self.version`  Optional branch, tag, commit or ref; defaults to remote HEAD
+Call `require("plugin_tools").dispose()` to release the default manager or
+`manager:dispose()` for an isolated instance. This removes owned commands,
+filetype and profiling handlers, native script guards and the panel. Repeated
+disposal returns true. During startup, activation or a package operation it
+returns `nil, err`. Wait for completion and try again. After disposal, setup
+can create a fresh manager. Third-party scripts and mounted runtime paths
+remain in the session. Restart for a clean reload.
 
-An existing lockfile takes precedence over `self.version` during installation.
-Update explicitly to move to the selected version.
-
-The `id` `"plugin-tools.nvim"` is reserved in bootstrap declarations,
-including `children`. Bootstrap prepends this managed package with `dev=false`
-and `config=false`; global `dev` overrides do not redirect it to an external
-checkout. Input options are copied. `self` is consumed before manager
-creation.
-
-If the `self` package is absent, bootstrap explicitly installs itself and, by
-default, all selected packages through `new(options):install():wait()`,
-honoring the lockfile, before starting the installed version. It clears seed
-modules and restores the runtimepath before loading the managed copy. Errors
-are raised; an interrupted transaction may need recovery. The seed and
-installed versions must both support this bootstrap entry point. Existing
-unowned checkouts are not adopted. With `auto_install=false`, the initial seed
-installs only plugin-tools.nvim.
-
-If the `self` package exists, bootstrap sets up the manager with the same
-`auto_install` behavior: later missing packages are installed by default; no
-Git or lockfile reads occur if all packages are present. Self updates use the
-same plan/apply, update, restore and freeze operations and ownership checks as
-other packages. The running session keeps the old Lua modules until restart.
-Do not manually clear `package.loaded` entries to reload the updated manager
-in place.
-
-PLUGIN AUTHORING                                      *plugin-tools-authoring*
-
-See doc/plugin-authoring.md for plugin implementation rules, lifecycle and
-resource ownership, and manager integration examples. Exact declarations are
-documented in |plugin-tools-composition| and
-|plugin-tools-reference-specification|.
-
-COMPOSITION                                         *plugin-tools-composition*
-
-`children` contains nested declarations. `source` / `dir` identifies an
-independent package; a child without either shares its parent's package owner.
-`path` selects a component directory relative to that owner. All nodes have a
-global `id`. Repeated compatible declarations merge options and share
-installation.
-
-`origin` optionally labels a declaration's configuration module/file.
-`explain(id)` returns declarations in merge order and `option_history` with
-key paths and `replace` / `clear` assignments. Labels inherit through
-`children`; manifest positions are always recorded. Conflicts identify both
-sources. History stores metadata, not extra copies of option values; `opts`
-contains the final merged values.
-
-Ordinary roots default to `start=true`; children, deferred and `ft` nodes
-default to `start=false`. `main` names the module whose `setup(opts)` runs on
-activation. `config(ctx)` replaces setup; `config=false` suppresses setup.
-`enabled=false` omits that contribution and its subtree. There is no separate
-bootstrap phase. Plugins own commands, APIs and feature events; personal
-mappings and adapters belong in `config(ctx)`. Keep setup lightweight and
-defer expensive internals inside the plugin.
-
-`dependencies` contains IDs or `{id='other', optional=true}`.
-It guarantees
-declared availability, without initialization or activation ordering. `after`
-explicitly requires initialization of other nodes first. Optional references
-may be absent.
-
-A repository can declare required packages with a root `plugin-tools.json`:
->
-  { "dependencies": [{ "id": "base-tools.nvim",
-                       "source": "Jacky-Lzx/base-tools.nvim" }] }
-<
-Declare the main package in `specs`. Installation, update and restore follow
-these requirements at the target commits and lock the managed packages. A
-selected user spec for the same ID controls source and configuration. Automatic
-dependencies mount at startup and skip manager-driven setup; `ctx.use()` still
-requires a `main` module. Update previews list newly required packages.
-
-`ctx` provides `id`, `dir`, `opts` and dependency-only `has(id)`, `mount(id)`,
-`activate(id)`, `use(id)` closures. `use()` initializes the target once and
-returns `require(main)`. The plugin decides when to call it. Context functions
-use dot calls; managers use colon calls.
-
-`start=false` controls initialization only. With the default
-`mount='startup'`, all selected runtime roots remain available to native
-loading.
-
-A package owner may set `mount='on-demand'` to keep its runtime off
-runtimepath until `mount(id)`, `activate(id)`, `use(id)`, or a matching `ft`
-triggers it. `activate()` and `use()` also initialize the target once.
-`mount()` exposes runtime files and sources native plugin scripts without
-calling setup. Same-directory children share mounting but retain separate
-initialization; `path` components mount their owner and component roots.
-`dependencies` never mount or initialize their targets implicitly; request
-resources through `ctx.mount` or features through `ctx.use`.
-
-`ft={'tex','plaintex'}` contains literal filetypes. Matching existing and
-future buffers initialize the node once, honoring `after`. An explicit
-`start=true` with `ft` is rejected. The plugin must attach the current buffer
-and subsequent buffers; the manager does not replay `FileType`. Keep filetype
-detection and settings needed by native ftplugins available early.
-
-Late mounts source plugin/ Vim files, then Lua files, followed by
-after/plugin/ Vim and Lua files, before configuration. 'loadplugins' is
-honored. Temporary exact `SourceCmd` guards prevent repeat native startup
-sourcing before `VimEnter`. Native source errors are retained; missing
-`FileType`/ftdetect/ftplugin phases are not replayed. Retain startup mounting
-for plugins requiring unadapted native phases. The manager does not intercept
-`require()` or unload initialized modules.
-
+==============================================================================
 COMMANDS                                               *plugin-tools-commands*
                                                                 *:PluginTools*
 
-  Command ~
-  `:PluginTools [status]`
-      Show each plugin's state and directory.
-  `:PluginTools profile`
-      Show startup stages and plugin timing.
-  `:PluginTools log`
-      Show the latest operation's process/phase log.
-  `:PluginTools explain {id}`
-      Explain ownership, users, configuration and state.
-  `:PluginTools install [ids...]`
-      Install missing packages, honoring the lockfile.
-  `:PluginTools update [ids...]`
-      Update selected packages and lock revisions.
-  `:PluginTools plan [ids...]`
-      Preview exact update commits and required builds.
-  `:PluginTools apply`
-      Apply the latest session-local reviewed plan.
-  `:PluginTools restore [ids...]`
-      Restore selected packages to locked commits.
-  `:PluginTools rebuild [ids...]`
-      Rebuild selected packages at locked revisions.
-  `:PluginTools freeze [ids...]`
-      Record selected current checkout revisions.
-  `:PluginTools clean`
-      Preview unreferenced owned checkouts.
-  `:PluginTools clean --apply`
-      Remove those checkouts and lock entries.
-  `:PluginTools recover`
-      Preview interrupted transaction recovery.
-  `:PluginTools recover --apply`
-      Apply validated rollback or committed cleanup.
-  `:PluginTools cancel`
-      Request cancellation of the current operation before publication.
+`:PluginTools [menu]`
+    Choose an action with selection-tools or `vim.ui.select`.
+
+                                                         *:PluginTools-status*
+`:PluginTools status`
+    Show each plugin's state and directory.
+
+                                                        *:PluginTools-profile*
+`:PluginTools profile`
+    Show startup stages and plugin timing.
+
+                                                            *:PluginTools-log*
+`:PluginTools log`
+    Show the latest operation's process/phase log.
+
+                                                        *:PluginTools-explain*
+`:PluginTools explain {id}`
+    Explain ownership, users, configuration and state.
+
+                                                        *:PluginTools-install*
+`:PluginTools install [ids...]`
+    Install missing packages, honoring the lockfile.
+
+                                                         *:PluginTools-update*
+`:PluginTools update [ids...]`
+    Update selected packages and lock revisions.
+
+                                                           *:PluginTools-plan*
+`:PluginTools plan [ids...]`
+    Preview exact update commits and required builds.
+
+                                                          *:PluginTools-apply*
+`:PluginTools apply`
+    Apply the latest session-local reviewed plan.
+
+                                                        *:PluginTools-restore*
+`:PluginTools restore [ids...]`
+    Restore selected packages to locked commits.
+
+                                                        *:PluginTools-rebuild*
+`:PluginTools rebuild [ids...]`
+    Rebuild selected packages at locked revisions.
+
+                                                         *:PluginTools-freeze*
+`:PluginTools freeze [ids...]`
+    Record selected current checkout revisions.
+
+                                                          *:PluginTools-clean*
+`:PluginTools clean`
+    Preview unreferenced owned checkouts.
+`:PluginTools clean --apply`
+    Remove those checkouts and lock entries.
+
+                                                        *:PluginTools-recover*
+`:PluginTools recover`
+    Preview interrupted transaction recovery.
+`:PluginTools recover --apply`
+    Apply validated rollback or committed cleanup.
+
+                                                         *:PluginTools-cancel*
+`:PluginTools cancel`
+    Request cancellation of the current operation before publication.
 
 The centered rounded panel adapts columns to the window and follows the
 current colorscheme. The panel is loaded only on demand. `manager:open()` also
@@ -249,49 +164,22 @@ do not nest rows. Selection and cursor survive resize/view changes. Closing
 detaches progress observers. See |plugin-tools-keys| for panel shortcuts and
 |plugin-tools-reference-lua-api-and-commands| for highlight groups.
 
-PANEL KEYS                                                *plugin-tools-keys*
+==============================================================================
+LUA API                                                     *plugin-tools-api*
 
-  Key                 Action ~
-  `j` / `k`               Move between plugins.
-  `/`                   Filter IDs and directories.
-  <Space>             Select the current node.
-  <CR>                Toggle compact details.
-  `o`                   Toggle full configuration and merge history.
-  `?`                   Show all shortcuts.
-  `l`                   Toggle operation logs.
-  `P`                   Toggle startup profiling.
-  `t`                   Sort by time or name.
-  `I`                   Toggle disabled and unselected optional declarations.
-  `r`                   Refresh and attach to active tasks.
-  `u` / `i`               Update / install selected nodes or cursor node.
-  `s` / `f`               Restore / freeze selected nodes or cursor node.
-  `p` / `a`               Preview updates / apply the reviewed commits.
-  `c` / `C`               Preview / apply cleanup to the whole manifest.
-  `R`                   Preview recovery.
-  `x`                   Request cancellation before publication.
-  `q` / <Esc>           Close the panel.
-
-Previews resolve Git refs but execute no builds or publication.
-
-Git operations are asynchronous. Updates stage all builds before publication;
-caught errors roll back replaced checkouts. Dirty or unowned checkouts are
-protected. Local `dir` / `dev` checkouts are never updated or cleaned. Restart
-after changing package files. See README.md for transaction and crash recovery
-limits.
-
-API                                                         *plugin-tools-api*
 >lua
-  local m = require('plugin_tools').new(options)
-  m:start()
-  m:mount(id)
-  m:activate(id)
-  local module = m:use(id)
-  local available = m:has(id)
-  local status = m:status()
-  local explanation = m:explain(id)
-  local task = m:install({ids = {'my-plugin'}})
-  local result, err = task:wait(300000)
+    local m = require('plugin_tools').new(options)
+    m:start()
+    m:mount(id)
+    m:activate(id)
+    local module = m:use(id)
+    local available = m:has(id)
+    local status = m:status()
+    local explanation = m:explain(id)
+    local task = m:install({ids = {'my-plugin'}})
+    local result, err = task:wait(300000)
 <
+
 `install()`, `update()`, `restore()`, `freeze()`, `clean()`, `plan()` and
 `recover()` return tasks. `wait()` pumps the event loop; its timeout does not
 cancel the task. An `on_complete(result, err)` option receives completion
@@ -313,62 +201,30 @@ owners/children, changed or dirty checkouts, mismatched ownership, unsafe
 paths and changed lockfiles. Interrupted recovery claims and legacy locks need
 manual inspection; see README.md.
 
-Options: `specs`, `root`, `lockfile`, `dev={path=...,fallback=true}`,
-`url_format`, `auto_install=true`, `strict=true`, `commands=true`,
-`concurrency=4`, `git_timeout=120000`, `profile=true`.
-
-TYPED CONFIGURATION                                   *plugin-tools-types*
-
-`setup()` / `new()` options, plugin declarations, contexts, manager methods
-and tasks include LuaDoc signatures. For a configuration module, annotate its
-returned table:
->lua
-  ---@module "plugin_tools"
-  ---@type plugin_tools.BootstrapOptions
-  local opts = { auto_install = true, specs = {} }
-  return opts
-<
-Use `plugin_tools.Options` for direct `setup()` / `new()` without bootstrap's
-`self`, and `plugin_tools.Spec[]` for declaration lists. LuaLS must index this
-plugin's lua/ directory (add it to `Lua.workspace.library` if necessary).
-Plugin-specific `opts` remain open tables; use the individual plugin's option
-type for those fields.
-
-PROFILING                                               *plugin-tools-profile*
-
-Lightweight timing is on by default; `profile=false` disables collection. `P`
-or `:PluginTools profile` shows stages and plugins, slowest startup first. `t`
-toggles time/name sorting. STARTUP is exclusive configuration plus attributed
-native source time; INIT and SCRIPTS separate those costs. LATER is managed
-activation after startup. <CR> shows inclusive/exclusive timings and script
-files. Shared roots are charged once, to their package.
-
-Stages cover resolution, runtimepath mounting, initialization, emitted native
-`SourcePre` / `SourcePost` spans and other work. Total is resolve time plus
-`start()` through the beginning of `VimEnter`, excluding earlier init/spec
-construction and any gap between `new()` and `start()`. It is not
-whole-process startup time. After `VimEnter`, setup reports manager startup
-only. Source observers are removed at `VimEnter` or startup failure; startup
-totals then remain fixed. Mounting and manager elapsed timings include
-automatic installation when packages are missing.
-
-Some sources inside non-nested autocommands emit no source events; those and
-other unmeasured startup work appear under Other startup work. No `require()`
-wrappers are installed. Plugin-internal first-use work is not measured unless
-it runs inside a managed activation. Interrupted source samples are omitted.
-`manager:profile()` returns copied `{timings, plugins}`.
-States retain
-`duration_ms` (inclusive activation), `self_ms`, `startup_config_ms`,
-`scripts_ms`, `startup_ms`, `deferred_ms`, `deferred_scripts_ms`, `mount_ms`
-and source samples where measured. `explain(id)` also reports mount policy,
-filetypes, state and activation reason. Operation options: `ids`,
-`concurrency`, `timeout`, `on_complete`; `clean()` accepts `dry_run` (default
-`true`) and operates on the whole manifest. Check
-`:checkhealth plugin_tools`.
+See |plugin-tools-options| for the manager defaults and declaration fields.
 
 ==============================================================================
-SPECIFICATION                                           *plugin-tools-options*
+OPTIONS                                                 *plugin-tools-options*
                                         *plugin-tools-reference-specification*
+
+Manager defaults ~
+>lua
+    require("plugin_tools").setup({
+      specs = {},           -- List of plugin declarations.
+      root = vim.fn.stdpath("data") .. "/plugin-tools",
+      lockfile = vim.fn.stdpath("config") .. "/plugin-tools-lock.json",
+      url_format = "https://github.com/%s.git", -- Expand owner/repo.
+      auto_install = true,  -- Install absent managed packages.
+      strict = true,        -- Fail if directories remain missing.
+      commands = true,      -- Register :PluginTools.
+      profile = true,       -- Collect timing data.
+      concurrency = 4,      -- Positive integer worker count.
+      git_timeout = 120000, -- Positive integer milliseconds per process.
+      dev = nil,            -- Optional { path = "...", fallback = true }.
+    })
+<
+
+Plugin declarations ~
 
 Every node has a required explicit `id` containing letters, digits, `_`, `-`,
 or `.` and beginning with a letter or digit. Unknown fields are rejected.
@@ -484,12 +340,235 @@ merges mutate only manager-owned tables, copying incoming values once; caller
 specifications and other nodes remain isolated.
 
 ==============================================================================
+BOOTSTRAP                                             *plugin-tools-bootstrap*
+
+The standalone `dofile(path .. "/bootstrap.lua").setup(options)` entry point
+returns the default manager. Call it during init.lua before loading any
+`plugin_tools` modules, instead of calling `plugin_tools.setup()` separately.
+The README loader obtains a temporary seed only if `root/plugin-tools.nvim` is
+absent, and removes that seed on success or failure.
+
+`options` accepts the ordinary manager options and a bootstrap-only `self`
+table:
+  `self.source`   Git source; defaults to `"Jacky-Lzx/plugin-tools.nvim"`
+  `self.version`  Optional branch, tag, commit or ref; defaults to remote HEAD
+
+An existing lockfile takes precedence over `self.version` during installation.
+Update explicitly to move to the selected version.
+
+The `id` `"plugin-tools.nvim"` is reserved in bootstrap declarations,
+including `children`. Bootstrap prepends this managed package with `dev=false`
+and `config=false`; global `dev` overrides do not redirect it to an external
+checkout. Input options are copied. `self` is consumed before manager
+creation.
+
+If the `self` package is absent, bootstrap explicitly installs itself and, by
+default, all selected packages through `new(options):install():wait()`,
+honoring the lockfile, before starting the installed version. It clears seed
+modules and restores the runtimepath before loading the managed copy. Errors
+are raised; an interrupted transaction may need recovery. The seed and
+installed versions must both support this bootstrap entry point. Existing
+unowned checkouts are not adopted. With `auto_install=false`, the initial seed
+installs plugin-tools.nvim and its required base-tools.nvim dependency.
+
+If the `self` package exists, bootstrap sets up the manager with the same
+`auto_install` behavior: later missing packages are installed by default; no
+Git or lockfile reads occur if all packages are present. Self updates use the
+same plan/apply, update, restore and freeze operations and ownership checks as
+other packages. The running session keeps the old Lua modules until restart.
+Do not manually clear `package.loaded` entries to reload the updated manager
+in place.
+
+==============================================================================
+COMPOSITION                                         *plugin-tools-composition*
+
+`children` contains nested declarations. `source` / `dir` identifies an
+independent package; a child without either shares its parent's package owner.
+`path` selects a component directory relative to that owner. All nodes have a
+global `id`. Repeated compatible declarations merge options and share
+installation.
+
+`origin` optionally labels a declaration's configuration module/file.
+`explain(id)` returns declarations in merge order and `option_history` with
+key paths and `replace` / `clear` assignments. Labels inherit through
+`children`; manifest positions are always recorded. Conflicts identify both
+sources. History stores metadata, not extra copies of option values; `opts`
+contains the final merged values.
+
+Ordinary roots default to `start=true`; children, deferred and `ft` nodes
+default to `start=false`. `main` names the module whose `setup(opts)` runs on
+activation. `config(ctx)` replaces setup; `config=false` suppresses setup.
+`enabled=false` omits that contribution and its subtree. There is no separate
+bootstrap phase. Plugins own commands, APIs and feature events; personal
+mappings and adapters belong in `config(ctx)`. Keep setup lightweight and
+defer expensive internals inside the plugin.
+
+`dependencies` contains IDs or `{id='other', optional=true}`.
+It guarantees
+declared availability, without initialization or activation ordering. `after`
+explicitly requires initialization of other nodes first. Optional references
+may be absent.
+
+A repository can declare required packages with a root `plugin-tools.json`:
+>
+  { "dependencies": [{ "id": "base-tools.nvim",
+                       "source": "Jacky-Lzx/base-tools.nvim" }] }
+<
+Declare the main package in `specs`. Installation, update and restore follow
+these requirements at the target commits and lock the managed packages. A
+selected user spec for the same ID controls source and configuration. Automatic
+dependencies mount at startup and skip manager-driven setup; `ctx.use()` still
+requires a `main` module. Update previews list newly required packages.
+
+`ctx` provides `id`, `dir`, `opts` and dependency-only `has(id)`, `mount(id)`,
+`activate(id)`, `use(id)` closures. `use()` initializes the target once and
+returns `require(main)`. The plugin decides when to call it. Context functions
+use dot calls; managers use colon calls.
+
+`start=false` controls initialization only. With the default
+`mount='startup'`, all selected runtime roots remain available to native
+loading.
+
+A package owner may set `mount='on-demand'` to keep its runtime off
+runtimepath until `mount(id)`, `activate(id)`, `use(id)`, or a matching `ft`
+triggers it. `activate()` and `use()` also initialize the target once.
+`mount()` exposes runtime files and sources native plugin scripts without
+calling setup. Same-directory children share mounting but retain separate
+initialization; `path` components mount their owner and component roots.
+`dependencies` never mount or initialize their targets implicitly; request
+resources through `ctx.mount` or features through `ctx.use`.
+
+`ft={'tex','plaintex'}` contains literal filetypes. Matching existing and
+future buffers initialize the node once, honoring `after`. An explicit
+`start=true` with `ft` is rejected. The plugin must attach the current buffer
+and subsequent buffers; the manager does not replay `FileType`. Keep filetype
+detection and settings needed by native ftplugins available early.
+
+Late mounts source plugin/ Vim files, then Lua files, followed by
+after/plugin/ Vim and Lua files, before configuration. 'loadplugins' is
+honored. Temporary exact `SourceCmd` guards prevent repeat native startup
+sourcing before `VimEnter`. Native source errors are retained; missing
+`FileType`/ftdetect/ftplugin phases are not replayed. Retain startup mounting
+for plugins requiring unadapted native phases. The manager does not intercept
+`require()` or unload initialized modules.
+
+==============================================================================
+PANEL KEYS                                                 *plugin-tools-keys*
+
+  Key                 Action ~
+  `j` / `k`               Move between plugins.
+  `/`                   Filter IDs and directories.
+  <Space>             Select the current node.
+  <CR>                Toggle compact details.
+  `o`                   Toggle full configuration and merge history.
+  `?`                   Show all shortcuts.
+  `l`                   Toggle operation logs.
+  `P`                   Toggle startup profiling.
+  `t`                   Sort by time or name.
+  `I`                   Toggle disabled and unselected optional declarations.
+  `r`                   Refresh and attach to active tasks.
+  `u` / `i`               Update / install selected nodes or cursor node.
+  `s` / `f`               Restore / freeze selected nodes or cursor node.
+  `p` / `a`               Preview updates / apply the reviewed commits.
+  `c` / `C`               Preview / apply cleanup to the whole manifest.
+  `R`                   Preview recovery.
+  `x`                   Request cancellation before publication.
+  `q` / <Esc>           Close the panel.
+
+Previews resolve Git refs but execute no builds or publication.
+
+Git operations are asynchronous. Updates stage all builds before publication;
+caught errors roll back replaced checkouts. Dirty or unowned checkouts are
+protected. Local `dir` / `dev` checkouts are never updated or cleaned. Restart
+after changing package files. See README.md for transaction and crash recovery
+limits.
+
+==============================================================================
+HELP INDEXING                                              *plugin-tools-help*
+
+Mounted plugins and plugin-tools itself get automatic help indexes, including
+local development checkouts with missing or outdated `doc/tags`. Indexes live
+under the Neovim cache directory, in plugin-tools/help/. Help jumps open the
+original documentation; plugin directories are never modified by this step.
+Read-only checkouts are supported.
+
+On startup, file names, sizes and timestamps determine whether an index needs
+rebuilding. Unchanged documents reuse the cached index. Document changes are
+picked up on the next startup. Packages with `mount="on-demand"` get their
+indexes when mounted; indexing does not activate them. Invalid help files or
+cache write failures produce a warning without preventing plugin startup.
+
+==============================================================================
+TYPED CONFIGURATION                                       *plugin-tools-types*
+
+`setup()` / `new()` options, plugin declarations, contexts, manager methods
+and tasks include LuaDoc signatures. For a configuration module, annotate its
+returned table:
+>lua
+  ---@module "plugin_tools"
+  ---@type plugin_tools.BootstrapOptions
+  local opts = { auto_install = true, specs = {} }
+  return opts
+<
+Use `plugin_tools.Options` for direct `setup()` / `new()` without bootstrap's
+`self`, and `plugin_tools.Spec[]` for declaration lists. LuaLS must index this
+plugin's lua/ directory (add it to `Lua.workspace.library` if necessary).
+Plugin-specific `opts` remain open tables; use the individual plugin's option
+type for those fields.
+
+==============================================================================
+PROFILING                                               *plugin-tools-profile*
+
+Lightweight timing is on by default; `profile=false` disables collection. `P`
+or `:PluginTools profile` shows stages and plugins, slowest startup first. `t`
+toggles time/name sorting. STARTUP is exclusive configuration plus attributed
+native source time; INIT and SCRIPTS separate those costs. LATER is managed
+activation after startup. <CR> shows inclusive/exclusive timings and script
+files. Shared roots are charged once, to their package.
+
+Stages cover resolution, runtimepath mounting, initialization, emitted native
+`SourcePre` / `SourcePost` spans and other work. Total is resolve time plus
+`start()` through the beginning of `VimEnter`, excluding earlier init/spec
+construction and any gap between `new()` and `start()`. It is not
+whole-process startup time. After `VimEnter`, setup reports manager startup
+only. Source observers are removed at `VimEnter` or startup failure; startup
+totals then remain fixed. Mounting and manager elapsed timings include
+automatic installation when packages are missing.
+
+Some sources inside non-nested autocommands emit no source events; those and
+other unmeasured startup work appear under Other startup work. No `require()`
+wrappers are installed. Plugin-internal first-use work is not measured unless
+it runs inside a managed activation. Interrupted source samples are omitted.
+`manager:profile()` returns copied `{timings, plugins}`.
+States retain
+`duration_ms` (inclusive activation), `self_ms`, `startup_config_ms`,
+`scripts_ms`, `startup_ms`, `deferred_ms`, `deferred_scripts_ms`, `mount_ms`
+and source samples where measured. `explain(id)` also reports mount policy,
+filetypes, state and activation reason. Operation options: `ids`,
+`concurrency`, `timeout`, `on_complete`; `clean()` accepts `dry_run` (default
+`true`) and operates on the whole manifest. Check
+`:checkhealth plugin_tools`.
+
+==============================================================================
+PLUGIN AUTHORING                                      *plugin-tools-authoring*
+
+See doc/plugin-authoring.md for plugin implementation rules, lifecycle and
+resource ownership, and manager integration examples. Exact declarations are
+documented in |plugin-tools-composition| and
+|plugin-tools-reference-specification|.
+
+==============================================================================
 LUA API AND COMMANDS             *plugin-tools-reference-lua-api-and-commands*
+
+`require("plugin_tools").version` reports the installed version. The same
+string is available from `require("plugin_tools.version")` without setup.
+The standalone installer can use `new()` and package operations before
+base-tools is present. Both `setup()` and `manager:start()` require it.
 
 `require("plugin_tools").setup(options)` creates, starts, and returns the
 default manager. The manager and commands remain available for status, health
 checks, and package operations if startup configuration fails. Failed
-initialization is not retried automatically. Call setup once. Top-level
+initialization is not retried automatically. Call setup once per manager. Top-level
 methods forward to that manager. `new(options)` creates an independent
 instance without mounting or initializing anything; call `manager:start()`
 when ready. Start is idempotent.
@@ -624,7 +703,7 @@ Package operations never execute plugin configuration. After installing or
 updating, restart Neovim to use new runtime files and configuration; already
 required modules are not unloaded. Commands report completion asynchronously.
 
-`:PluginTools` opens a centered, rounded floating panel with a searchable
+`:PluginTools status` opens a centered, rounded floating panel with a searchable
 scratch buffer, status summary and theme-aware state colors. Columns adapt to
 the window; long paths shorten in the list and wrap in details. `j` / `k` move
 between plugins. `/` filters IDs and directories, <Space> selects nodes, <CR>
@@ -674,27 +753,12 @@ user commands. Reconfiguration refreshes only commands still owned by this
 plugin, and cleanup preserves subsequent user replacements.
 
 ==============================================================================
-SETUP CONTRACT                                        *plugin-tools-lifecycle*
-                                       *plugin-tools-reference-setup-contract*
-
-`setup(nil)` creates the singleton with defaults. Configuration must be a
-table; caller-owned tables are copied before use. Invalid configuration types
-do not replace live handlers or commands. Calling setup again is rejected;
-manager `start()` is idempotent. The singleton manager accepts setup once; use
-`new(opts)` for another isolated manager.
-
-A manager owns a fixed plugin graph. Loading native plugin scripts is not
-reversible, so there is no generic unload/dispose API. Runtime feature
-teardown belongs to each feature plugin; use `new(opts)` for an isolated
-manager graph.
-
-==============================================================================
 HEALTH AND INSPECTION           *plugin-tools-reference-health-and-inspection*
 
 Health reports actionable failures and a compact result for applicable checks.
 Disabled, optional and not-yet-activated features do not warn solely because
 they are inactive. Inspection does not configure plugins, start services or
-install dependencies. Use `:PluginTools` for detailed configuration and
+install dependencies. Use `:PluginTools status` for detailed configuration and
 runtime information.
 
 Test workflow (tests/README.md): registered suites, filtering, required
@@ -709,5 +773,16 @@ tag files and translations is retained. Help jumps still use the original
 checkout. Explicit help refreshes update affected combined indexes; on-demand
 mounts replace the old combined runtime path. Cache failures fall back to each
 package's individual index without preventing startup.
+
+==============================================================================
+TROUBLESHOOTING                                 *plugin-tools-troubleshooting*
+
+Run `:checkhealth plugin_tools` to check Neovim, base-tools.nvim and Git.
+For a missing dependency, check that both checkouts are on 'runtimepath'
+or use |plugin-tools-bootstrap|. If the lockfile pins an incompatible
+version of base-tools.nvim, update that revision before restarting.
+
+Use |:PluginTools-status| to inspect packages and |:PluginTools-log| to
+review a failed operation. See |:PluginTools-recover| for interrupted work.
 
 vim:tw=78:ts=8:noet:ft=help:norl:

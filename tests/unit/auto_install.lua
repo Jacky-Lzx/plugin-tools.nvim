@@ -6,6 +6,7 @@ local original_rtp = vim.o.runtimepath
 H.case("ready default startup does not load operations, run Git or read locks", function()
   local root = H.root .. "/ready"
   vim.fn.mkdir(root .. "/present", "p")
+  require("plugin_tools.help").prepare(vim.fn.getcwd())
   local system, open = vim.system, io.open
   vim.system = function()
     error("unexpected startup process")
