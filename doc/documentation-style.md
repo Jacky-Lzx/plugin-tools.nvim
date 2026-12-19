@@ -67,17 +67,7 @@ Plugin checks run in the existing registered unit suites:
 nvim -l tests/run.lua unit/docs
 ```
 
-The configuration runs the same checker locally:
-
-```sh
-python3 scripts/check-docs.py
-```
-
-The checker validates local Markdown targets and fragments, root/section help
-tags, real help lookup, Lua example syntax and isolated native plugin setup.
-Help tags are generated in a temporary copy; checks do not install packages or
-write generated tags into the source tree. Plugin fixtures follow their registered
-test manifest. No CI workflow is added to the configuration repository.
-
-The canonical checker is `plugin-tools.nvim/tests/docs_checks.py`. Its existing
-`scripts/sync-test-runner.py` distributes identical copies to plugin checkouts.
+Use `base_tools.test.docs.check` to validate Markdown links and fragments,
+help tags and lookups, Lua example syntax and standalone setup. Generate tags
+in a temporary copy of the documentation. Keep command and API checks specific
+to the plugin in `tests/unit/docs.lua`.

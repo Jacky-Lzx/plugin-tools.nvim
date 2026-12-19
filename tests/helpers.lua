@@ -40,13 +40,22 @@ function H.git(dir, ...)
   return vim.trim(result.stdout)
 end
 
-function H.repo(name)
-  local dir = root .. "/" .. name
+-- Use an absolute path because builds run from a staged package checkout.
+function H.build(...)
+  return { vim.v.progpath, "-u", "NONE", "-i", "NONE", "-l", vim.fn.getcwd() .. "/tests/fixtures/build.lua", ... }
+end
+
+function H.init_repo(dir)
   vim.fn.mkdir(dir, "p")
   H.git(dir, "init", "-q", "-b", "main")
   H.git(dir, "config", "user.name", "Plugin Tools Test")
   H.git(dir, "config", "user.email", "plugin-tools@example.invalid")
   H.git(dir, "config", "commit.gpgsign", "false")
+end
+
+function H.repo(name)
+  local dir = root .. "/" .. name
+  H.init_repo(dir)
   H.write(dir .. "/lua/" .. name .. ".lua", "return { setup = function() end }")
   H.commit(dir, "initial")
   return dir

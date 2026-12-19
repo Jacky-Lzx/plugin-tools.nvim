@@ -5,7 +5,7 @@ local initial = H.git(source, "rev-parse", "HEAD")
 local manager = Tools.new({
   root = H.root .. "/packages",
   lockfile = H.root .. "/lock.json",
-  specs = { { id = "progress", source = source, build = { "sh", "-c", "printf build-output" } } },
+  specs = { { id = "progress", source = source, build = H.build("output", "build-output") } },
 })
 
 H.case("progress exposes phases, versions and isolated observers before completion", function()

@@ -17,28 +17,28 @@ are manufactured for the images.
 
 ## Update all images
 
-Requires Python **3.9+**, Neovim **0.13+**, a sibling base-tools.nvim checkout, Git and `rsvg-convert` on PATH, on macOS
-or Linux. No Python packages, desktop session, Nerd Font or network are needed.
+Requires Neovim **0.13+**, a sibling base-tools.nvim checkout, Git and `rsvg-convert` on PATH, on macOS
+or Linux. No desktop session, Nerd Font or network are needed.
 The checked-in PNGs use Neovim 0.12.6, rsvg-convert 2.63.3 and Menlo on macOS.
 
 From the repository root:
 
 ```sh
-python3 doc/screenshots/capture.py
+nvim -l doc/screenshots/capture.lua
 ```
 
 This replaces the four PNGs beside the script. To inspect a new capture before
 replacing the documentation images, use a different output directory:
 
 ```sh
-python3 doc/screenshots/capture.py --output /tmp/plugin-tools-screenshots
+nvim -l doc/screenshots/capture.lua --output /tmp/plugin-tools-screenshots
 ```
 
 Use `--nvim /path/to/nvim` (or `NVIM_BIN`) to select Neovim. On systems without
 Menlo, a monospace font such as DejaVu Sans Mono can be selected explicitly:
 
 ```sh
-python3 doc/screenshots/capture.py --font "DejaVu Sans Mono, monospace"
+nvim -l doc/screenshots/capture.lua --font "DejaVu Sans Mono, monospace"
 ```
 
 ## How capture works
@@ -59,13 +59,13 @@ layouts. Fonts, measured timings and temporary path names can vary between runs.
 Temporary repositories and processes are cleaned up, and personal Neovim and Git
 configuration are not loaded or changed.
 
-- `capture.py`: RPC/grid capture, PNG rendering and scripted panel interactions.
+- `capture.lua`: RPC/grid capture, PNG rendering and scripted panel interactions.
 - `demo.lua`: fixture packages, package declarations and preparation.
 - `theme.lua`: capture-session colors and cursor appearance, using native
   highlight groups. This does not change the plugin's defaults.
 
 If panel keymaps or labels change, update the interaction and expected-text checks
-near the end of `capture.py`. `COLS` and `ROWS` at the top control the captured
+near the end of `capture.lua`. `COLS` and `ROWS` at the top control the captured
 terminal size. After regenerating, inspect all four PNGs and run:
 
 ```sh

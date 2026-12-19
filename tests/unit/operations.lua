@@ -157,7 +157,7 @@ H.case("slow build processes leave the event loop responsive", function()
   local slow = manager({
     root = H.root .. "/slow-packages",
     lockfile = H.root .. "/slow-lock.json",
-    specs = { { id = "slow", source = source, build = { "sh", "-c", "sleep 0.1" } } },
+    specs = { { id = "slow", source = source, build = H.build("output", "slow", "100") } },
   })
   vim.defer_fn(function()
     ticked = true
@@ -178,7 +178,7 @@ H.case("help tags, build argv, version branches and shared package selection", f
         id = "branch",
         source = branch,
         version = "feature",
-        build = { "sh", "-c", "printf built > generated" },
+        build = H.build("append", "generated"),
         children = { { id = "branch.child" } },
       },
     },
@@ -241,7 +241,7 @@ end)
 
 H.case("unchanged updates skip builds and publication while rebuild and recipe changes are explicit", function()
   local counter = H.root .. "/build-count"
-  local args = { "sh", "-c", 'printf built >> "$1"', "build", counter }
+  local args = H.build("append", counter)
   local same = manager({
     root = H.root .. "/same",
     lockfile = H.root .. "/same-lock.json",

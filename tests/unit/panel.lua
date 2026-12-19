@@ -5,7 +5,7 @@ local manager = Tools.new({
   root = H.root .. "/packages",
   lockfile = H.root .. "/lock.json",
   specs = {
-    { id = "panel", source = source, build = { "sh", "-c", "printf panel-build" } },
+    { id = "panel", source = source, build = H.build("output", "panel-build") },
     { id = "external", dir = H.root },
   },
 })

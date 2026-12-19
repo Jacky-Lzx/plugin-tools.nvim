@@ -27,13 +27,8 @@ H.case("active cancellation stops child processes and queued packages before cle
   end
   local ready = H.root .. "/build-ready"
   local child = H.root .. "/child-ready"
-  local code = [=[import pathlib, subprocess, sys, time
-subprocess.Popen([sys.executable, "-c", "import pathlib,sys,time; pathlib.Path(sys.argv[1]).write_text('ready'); time.sleep(30)", sys.argv[2]])
-pathlib.Path(sys.argv[1]).write_text('ready')
-time.sleep(30)
-]=]
   local m = manager("active", {
-    { id = "first", source = source, build = { vim.fn.exepath("python3"), "-c", code, ready, child } },
+    { id = "first", source = source, build = H.build("block", ready, child) },
     { id = "later", source = source },
   })
   local task = m:install({ concurrency = 1 })
@@ -59,7 +54,7 @@ end)
 H.case("parallel cancellation drains every active worker before releasing the operation lock", function()
   local first, second = H.root .. "/first-ready", H.root .. "/second-ready"
   local function build(path)
-    return { "sh", "-c", 'printf ready > "$1"; sleep 30', "build", path }
+    return H.build("block", path)
   end
   local m = manager("parallel", {
     { id = "first", source = source, build = build(first) },

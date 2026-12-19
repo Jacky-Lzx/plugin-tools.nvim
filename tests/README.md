@@ -1,6 +1,6 @@
 # Testing
 
-Use Neovim 0.13+, Git and Python 3.9+ on macOS or Linux. The terminal tests
+Use Neovim 0.13+ and Git on macOS or Linux. The terminal tests
 drive real Neovim processes through a PTY. The default runner uses the sibling
 `../base-tools.nvim` checkout. Set `BASE_TOOLS_PATH` to another Git checkout
 of base-tools.nvim 0.1.28 or a compatible 0.1.x release.
@@ -26,10 +26,13 @@ a temporary remote checkout and records the resolved revision in the summary.
 Use a new output directory to keep logs and results after a successful run.
 
 Optional checks use `nvim -u NONE -i NONE -l tests/lsp.lua` with
-`lua-language-server` on PATH and `python3 tests/benchmark.py` for timings.
+`lua-language-server` on PATH and `nvim -l tests/benchmark.lua` for timings.
 
-The Python runner, its regression tests and the documentation checker remain
-the canonical sources for sibling repositories using `scripts/sync-test-runner.py`.
-The Lua suite runs their checks in `unit/docs`. The plugin's own test entry
-point is `tests/run.lua`. Refresh the generated bootstrap from base-tools.nvim
-with its `scripts/update-bootstrap.lua`.
+The benchmark runs each sample in a fresh Neovim process. Set `BENCH_SAMPLES`
+to change the default of 15 measured runs per size and `BENCH_OUTPUT` to
+choose the JSON output file.
+
+Terminal tests use `base_tools.test.terminal` for PTY input and live RPC
+inspection. Documentation checks use `base_tools.test.docs`. Refresh the
+generated bootstrap with `scripts/update-bootstrap.lua` in base-tools.nvim.
+Older sibling repositories keep their own copies of the previous runner.

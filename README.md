@@ -174,7 +174,7 @@ nvim -l tests/run.lua all
 Refresh the screenshots after UI changes (requires `rsvg-convert`):
 
 ```sh
-python3 doc/screenshots/capture.py
+nvim -l doc/screenshots/capture.lua
 ```
 
 See [the test workflow](tests/README.md) for dependencies, optional suites and

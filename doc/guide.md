@@ -387,8 +387,8 @@ and reported. `manager:profile()` returns copied `{timings, plugins}` data;
 `manager.timings.resolve_ms` and `start_ms` retain their existing meanings.
 
 ```sh
-sh tests/run.sh
-python3 tests/benchmark.py
+nvim -l tests/run.lua all
+nvim -l tests/benchmark.lua
 ```
 
 The suite covers graph validation, shared components, first-use dependencies,

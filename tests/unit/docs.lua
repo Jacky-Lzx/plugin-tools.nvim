@@ -1,10 +1,4 @@
 local test = require("base_tools.test")
-for _, script in ipairs({ "docs_checks", "docs_checks_test", "runner_checks" }) do
-  test.it(script, function()
-    local result = vim.system({ "python3", "-B", "tests/" .. script .. ".py" }, { text = true }):wait(90000)
-    assert(result.code == 0, result.stdout .. result.stderr)
-  end)
-end
 test.it("every contents link and registered action has a help target", function(t)
   local root = t:tempdir()
   vim.fn.mkdir(root .. "/doc")
@@ -36,4 +30,5 @@ test.it("every contents link and registered action has a help target", function(
   end
   assert(tools.dispose())
 end)
+test.it("checks Markdown links, Lua examples, help tags and native setup", require("base_tools.test.docs").check)
 test.run()
