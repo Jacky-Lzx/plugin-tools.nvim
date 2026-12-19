@@ -33,6 +33,18 @@ local function list(value, label)
   return value
 end
 
+---@class plugin_tools.Graph
+---@field root string
+---@field nodes table<string, table>
+---@field order string[]
+---@field activation_order? string[]
+---@field packages table<string, table>
+---@field package_order string[]
+---@field disabled table<string, boolean>
+---@field inactive table<string, plugin_tools.Explanation>
+---@field url_format? string
+
+---@return plugin_tools.Graph
 function M.prepare(specs, opts)
   opts = opts or {}
   local nodes, order, disabled, declarations, unselected = {}, {}, {}, {}, {}

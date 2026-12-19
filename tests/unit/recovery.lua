@@ -154,18 +154,18 @@ H.case("an unrelated directory appearing after a crash is preserved", function()
   H.wait(manager:recover({ dry_run = false }))
 end)
 
-H.case("journal commit failures restore both checkouts and the previous lockfile", function()
+H.case("journal commit failures restore both checkouts and the previous lockfile", function(t)
   local write = U.write_json
   local failed = false
-  U.write_json = function(path, value)
+  local write_json_stub = t:stub(U, "write_json", function(path, value)
     if path:match("/journal.json$") and value.phase == "committed" and not failed then
       failed = true
       error("journal commit probe")
     end
     return write(path, value)
-  end
+  end)
   H.wait(manager:update(), "journal commit probe")
-  U.write_json = write
+  write_json_stub:restore()
   H.eq(H.git(root .. "/recoverable", "rev-parse", "HEAD"), initial)
   H.eq(U.read_json(lockfile).plugins.recoverable.commit, initial)
   H.eq(vim.uv.fs_stat(root .. "/.operation-lock"), nil)

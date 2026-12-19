@@ -1,21 +1,20 @@
 local H = dofile("tests/helpers.lua")
 local plugin = require("plugin_tools")
-H.case("registration conflict leaves setup retryable and disposal respects replacements", function()
+H.case("registration conflict leaves setup retryable and disposal respects replacements", function(t)
   local function user() end
   vim.api.nvim_create_user_command("PluginTools", user, {})
   assert(not pcall(plugin.setup))
   vim.api.nvim_del_user_command("PluginTools")
   local manager = plugin.setup()
-  local select = vim.ui.select
   local choose
-  vim.ui.select = function(items, _, callback)
+  local select_stub = t:stub(vim.ui, "select", function(items, _, callback)
     assert(items[1].id == "status")
     choose = function()
       callback(items[1])
     end
-  end
+  end)
   vim.cmd("PluginTools")
-  vim.ui.select = select
+  select_stub:restore()
   choose()
   local buf = vim.api.nvim_get_current_buf()
   H.eq(vim.bo[buf].filetype, "plugin-tools")

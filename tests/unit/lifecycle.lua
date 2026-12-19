@@ -36,7 +36,7 @@ test.it("startup cannot dispose a manager inside its own configuration callback"
         dir = t:tempdir(),
         config = function()
           local ok, err = manager:dispose()
-          assert(not ok and err:find("startup"))
+          assert(not ok and err and err:find("startup"))
         end,
       },
     },

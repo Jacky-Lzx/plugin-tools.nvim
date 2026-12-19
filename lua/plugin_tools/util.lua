@@ -109,10 +109,10 @@ function M.write_json(path, value)
   -- and reject invalid values before creating a temporary file.
   local data = format_json(vim.json.decode(vim.json.encode(value)), 0) .. "\n"
   M.mkdir(vim.fs.dirname(path))
-  local temporary, err = uv.fs_mkstemp(path .. ".XXXXXX")
-  M.check(temporary, "cannot create temporary file: " .. tostring(err))
-  -- fs_mkstemp returns a descriptor followed by its path.
-  local fd, name = temporary, err
+  local fd, name = uv.fs_mkstemp(path .. ".XXXXXX")
+  if not fd then
+    return M.fail("cannot create temporary file: " .. tostring(name))
+  end
   local count, write_err = uv.fs_write(fd, data, 0)
   local synced, sync_err = uv.fs_fsync(fd)
   uv.fs_close(fd)

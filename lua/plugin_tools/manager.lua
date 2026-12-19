@@ -1,6 +1,13 @@
 local U = require("plugin_tools.util")
 ---@class plugin_tools.Manager
 ---@field options plugin_tools.Options
+---@field declared_graph plugin_tools.Graph
+---@field graph plugin_tools.Graph
+---@field checkout_graph plugin_tools.Graph
+---@field runtime? plugin_tools.Runtime
+---@field stack string[]
+---@field start_error? string
+---@field manifest_error? string
 ---@field started boolean
 ---@field starting? boolean
 ---@field disposed? boolean
@@ -168,7 +175,8 @@ end
 ---@return plugin_tools.Manager
 function Manager:mount(id, cause)
   U.check(self.started, "call start() before mounting")
-  local ok, err = pcall(self.runtime.mount, self.runtime, id)
+  local runtime = assert(self.runtime)
+  local ok, err = pcall(runtime.mount, runtime, id)
   if not ok then
     local state = self.states[id]
     if state and state.phase ~= "missing" then

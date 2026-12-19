@@ -71,7 +71,8 @@ H.case("configuration or checkout changes invalidate the reviewed plan", functio
   H.git(manager.graph.packages.planned.dir, "checkout", "-q", initial)
   H.wait(manager:update({ plan = planned }), "checkout changed since preview")
   H.raises(function()
-    manager:update({ plan = {} })
+    local forged = { plan = {} }
+    manager:update(forged)
   end, "latest successful preview")
   H.eq(manager.operation, nil)
 end)

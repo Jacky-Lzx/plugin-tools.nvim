@@ -26,7 +26,7 @@ function M.new(task, timeout, concurrency, resume)
     task:check_cancelled()
     local thread = coroutine.running()
     U.check(thread, "internal process call outside operation")
-    local ok, err = pcall(
+    local ok, handle = pcall(
       vim.system,
       argv,
       { cwd = cwd, text = true, timeout = timeout, detach = grouped, env = { GIT_TERMINAL_PROMPT = "0" } },
@@ -36,8 +36,10 @@ function M.new(task, timeout, concurrency, resume)
         end)
       end
     )
-    U.check(ok, "cannot start " .. tostring(argv[1]) .. ": " .. tostring(err))
-    local handle, process_key, journal_error = err
+    if not ok or not handle then
+      return U.fail("cannot start " .. tostring(argv[1]) .. ": " .. tostring(handle))
+    end
+    local process_key, journal_error
     processes[handle] = true
     if self.transaction then
       process_key = tostring(handle.pid)

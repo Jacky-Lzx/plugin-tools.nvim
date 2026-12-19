@@ -34,7 +34,7 @@ function M.new(context)
     end
     local entry = lock.plugins[package.id]
     local updating = not keep_locked and (mode == "update" or mode == "plan")
-    if updating and exists then
+    if updating and marker then
       U.check(
         (not entry or entry.source == package.source) and (entry and entry.commit or marker.commit) == previous_commit,
         package.id .. ": checkout differs from lockfile; use freeze() or restore() first"
@@ -96,7 +96,7 @@ function M.new(context)
     elseif package.build == nil then
       recipe = false
     end
-    local unchanged = exists
+    local unchanged = marker ~= nil
       and revision == previous_commit
       and not rebuild
       and recipe ~= nil

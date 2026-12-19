@@ -3,23 +3,23 @@ local Tools = require("plugin_tools")
 local U = require("plugin_tools.util")
 local original_rtp = vim.o.runtimepath
 
-H.case("ready default startup does not load operations, run Git or read locks", function()
+H.case("ready default startup does not load operations, run Git or read locks", function(t)
   local root = H.root .. "/ready"
   vim.fn.mkdir(root .. "/present", "p")
   require("plugin_tools.help").prepare(vim.fn.getcwd())
-  local system, open = vim.system, io.open
-  vim.system = function()
+  local system_stub = t:stub(vim, "system", function()
     error("unexpected startup process")
-  end
-  io.open = function()
+  end)
+  local open_stub = t:stub(io, "open", function()
     error("unexpected startup file read")
-  end
+  end)
   local manager = Tools.new({ root = root, specs = { { id = "present", source = "example/present" } } }):start()
   H.eq(manager.options.auto_install, true)
   H.eq(manager.last_operation, nil)
   H.eq(package.loaded["plugin_tools.operations"], nil)
   H.eq(package.loaded["plugin_tools.task"], nil)
-  vim.system, io.open = system, open
+  system_stub:restore()
+  open_stub:restore()
   vim.o.runtimepath = original_rtp
 end)
 
@@ -27,7 +27,7 @@ H.case("startup installs only absent enabled owners at locked revisions before a
   local existing, backend, extra = H.repo("existing"), H.repo("auto_backend"), H.repo("extra")
   H.write(
     backend .. "/lua/auto_backend.lua",
-    "return {setup=function() _G.auto_configured = (_G.auto_configured or 0)+1 end}"
+    "return {setup=function() vim.g.auto_configured = (vim.g.auto_configured or 0)+1 end}"
   )
   local locked = H.commit(backend, "locked backend")
   local root, lockfile = H.root .. "/packages, 中文", H.root .. "/lock.json"
@@ -67,7 +67,7 @@ H.case("startup installs only absent enabled owners at locked revisions before a
   H.eq(manager.last_operation.result.restart_required, false)
   H.eq(manager.states.backend.phase, "ready")
   H.eq(manager.states.backend.count, 1)
-  H.eq(_G.auto_configured, 1)
+  H.eq(vim.g.auto_configured, 1)
   H.eq(callbacks, 1)
   H.eq(H.git(root .. "/backend", "rev-parse", "HEAD"), locked)
   H.eq(H.git(root .. "/existing", "rev-parse", "HEAD"), existing_head)
@@ -78,17 +78,16 @@ H.case("startup installs only absent enabled owners at locked revisions before a
   vim.o.runtimepath = original_rtp
 end)
 
-H.case("auto_install=false preserves strict and permissive startup without any process", function()
+H.case("auto_install=false preserves strict and permissive startup without any process", function(t)
   local opts = {
     auto_install = false,
     root = H.root .. "/manual",
     lockfile = H.root .. "/manual-lock.json",
     specs = { { id = "manual", source = H.repo("manual") } },
   }
-  local system = vim.system
-  vim.system = function()
+  local system_stub = t:stub(vim, "system", function()
     error("disabled automatic installation spawned a process")
-  end
+  end)
   local strict = Tools.new(opts)
   H.raises(function()
     strict:start()
@@ -98,20 +97,19 @@ H.case("auto_install=false preserves strict and permissive startup without any p
   local permissive = Tools.new(vim.tbl_extend("force", opts, { strict = false })):start()
   H.eq(permissive.states.manual.phase, "missing")
   H.eq(permissive.last_operation, nil)
-  vim.system = system
+  system_stub:restore()
   H.wait(strict:install())
   strict:start()
   H.eq(strict.states.manual.phase, "ready")
   vim.o.runtimepath = original_rtp
 end)
 
-H.case("missing external directories and package components are never cloned", function()
+H.case("missing external directories and package components are never cloned", function(t)
   local root = H.root .. "/components"
   vim.fn.mkdir(root .. "/owner", "p")
-  local system = vim.system
-  vim.system = function()
+  local system_stub = t:stub(vim, "system", function()
     error("attempted to clone an external directory or existing package")
-  end
+  end)
   local manager = Tools.new({
     root = root,
     strict = false,
@@ -123,18 +121,17 @@ H.case("missing external directories and package components are never cloned", f
   H.eq(manager.states.external.phase, "missing")
   H.eq(manager.states.component.phase, "missing")
   H.eq(manager.last_operation, nil)
-  vim.system = system
+  system_stub:restore()
   vim.o.runtimepath = original_rtp
 end)
 
-H.case("existing files and dangling symlinks are preserved without automatic replacement", function()
+H.case("existing files and dangling symlinks are preserved without automatic replacement", function(t)
   local root = H.root .. "/protected"
   H.write(root .. "/file", "preserve")
   assert(vim.uv.fs_symlink(root .. "/absent", root .. "/link"))
-  local system = vim.system
-  vim.system = function()
+  local system_stub = t:stub(vim, "system", function()
     error("attempted to replace an existing path")
-  end
+  end)
   local manager = Tools.new({
     root = root,
     specs = { { id = "file", source = "example/file" }, { id = "link", source = "example/link" } },
@@ -146,7 +143,7 @@ H.case("existing files and dangling symlinks are preserved without automatic rep
   H.eq(manager.last_operation, nil)
   H.eq(vim.fn.readfile(root .. "/file"), { "preserve" })
   H.eq(vim.uv.fs_lstat(root .. "/link").type, "link")
-  vim.system = system
+  system_stub:restore()
 end)
 
 H.case("automatic installation failure leaves configuration cold and can be retried explicitly", function()
@@ -186,7 +183,8 @@ end)
 H.case("setup defaults to automatic installation and rejects nonboolean configuration", function()
   for _, value in ipairs({ 0, "false", {} }) do
     H.raises(function()
-      Tools.new({ auto_install = value })
+      local invalid = { auto_install = value }
+      Tools.new(invalid)
     end, "auto_install must be boolean")
   end
   local options = {

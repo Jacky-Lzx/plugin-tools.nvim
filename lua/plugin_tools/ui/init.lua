@@ -48,7 +48,8 @@ function View:render()
   local cursor = win and vim.api.nvim_win_get_cursor(win)
   local viewport = win and vim.api.nvim_win_call(win, vim.fn.winsaveview)
   local current = cursor and self.owners and self.owners[cursor[1]]
-  local offset = current and self.by_id and (cursor[1] - self.by_id[current]) or 0
+  local anchor_row = current and self.by_id and self.by_id[current]
+  local offset = cursor and anchor_row and (cursor[1] - anchor_row) or 0
   self.positions = self.positions or {}
   if self.rendered_mode and cursor then
     self.positions[self.rendered_mode] = { id = current, offset = offset, row = cursor[1], topline = viewport.topline }
@@ -115,7 +116,8 @@ function View:move(direction)
     vim.cmd.normal({ args = { direction > 0 and "j" or "k" }, bang = true })
     return
   end
-  local current, target = vim.api.nvim_win_get_cursor(0)[1]
+  local current = vim.api.nvim_win_get_cursor(0)[1]
+  local target
   for row in pairs(self.rows) do
     if direction > 0 and row > current then
       target = math.min(target or row, row)

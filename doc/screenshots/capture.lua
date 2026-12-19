@@ -100,8 +100,9 @@ local function rpc(method, ...)
     "RPC timeout: " .. method
   )
   assert(not failure, failure)
-  assert(response[2] == sequence and response[3] == vim.NIL, vim.inspect(response))
-  return response[4]
+  local reply = assert(response, "Missing RPC response")
+  assert(reply[2] == sequence and reply[3] == vim.NIL, vim.inspect(reply))
+  return reply[4]
 end
 local function lua(code)
   return rpc("nvim_exec_lua", code, {})

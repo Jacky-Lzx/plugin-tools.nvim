@@ -1,11 +1,5 @@
 local H = dofile("tests/helpers.lua")
 local original_rtp = vim.o.runtimepath
-local notify = vim.notify
-local notices = {}
-vim.notify = function(message)
-  notices[#notices + 1] = message
-end
-
 local function fresh()
   package.loaded.plugin_tools = nil
   return require("plugin_tools")
@@ -25,7 +19,7 @@ local function health_messages()
   return table.concat(messages, "\n")
 end
 
-H.case("strict missing-package startup keeps diagnostics and installation available", function()
+H.case("strict missing-package startup keeps diagnostics and installation available", function(t)
   local source = H.repo("source")
   local tools = fresh()
   H.raises(function()
@@ -42,9 +36,10 @@ H.case("strict missing-package startup keeps diagnostics and installation availa
   assert(table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), "\n"):find("missing", 1, true))
   vim.cmd.close()
   assert(health_messages():find("error: source: missing", 1, true))
+  local notices = t:stub(vim, "notify")
   vim.cmd("PluginTools install")
   assert(vim.wait(10000, function()
-    return vim.uv.fs_stat(H.root .. "/lock.json") ~= nil
+    return notices:count() > 0 and vim.uv.fs_stat(H.root .. "/lock.json") ~= nil
   end))
   assert(vim.uv.fs_stat(H.root .. "/packages/source/.git"))
 end)
@@ -83,6 +78,5 @@ H.case("configuration failures retain their traceback without retrying callbacks
   H.eq(attempts, 1)
 end)
 
-vim.notify = notify
 vim.o.runtimepath = original_rtp
 H.finish()

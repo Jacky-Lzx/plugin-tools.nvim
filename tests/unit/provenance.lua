@@ -34,9 +34,12 @@ H.case("explain preserves declaration order and option replacement paths", funct
   H.eq(border.origin, "languages.lua")
   H.eq(width.origin, "/project/.nvim-plugins.lua")
   H.eq(clear.operation, "clear")
-  assert(not vim.iter(info.option_history):any(function(change)
-    return change.origin == "disabled-profile"
-  end))
+  assert(not vim.iter(info.option_history):any(
+    ---@param change plugin_tools.OptionChange
+    function(change)
+      return change.origin == "disabled-profile"
+    end
+  ))
   info.declarations[1].origin = "mutated"
   specs[1].opts.ui.border = "changed"
   H.eq(manager:explain("shared").declarations[1].origin, "plugins.base")
@@ -50,7 +53,7 @@ H.case("scalar conflicts name both declaration sources", function()
       { id = "a", dir = "/elsewhere", origin = "plugins.two" },
     },
   })
-  assert(not ok and err:find("plugins.one", 1, true) and err:find("plugins.two", 1, true))
+  assert(not ok and tostring(err):find("plugins.one", 1, true) and tostring(err):find("plugins.two", 1, true))
 end)
 
 H.case("nested contributions inherit their own declaring module", function()

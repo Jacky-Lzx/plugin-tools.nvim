@@ -52,6 +52,7 @@ local function run()
     for i = 1, samples do
       measured[i] = measure(count)
     end
+    ---@type table<string, integer|{median: number, p95: number}>
     local record = { plugins = count }
     for _, key in ipairs({ "setup_ms", "memory_kib", "ready_call_ns" }) do
       local values = vim.tbl_map(function(sample)

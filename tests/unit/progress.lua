@@ -35,9 +35,12 @@ H.case("progress exposes phases, versions and isolated observers before completi
   H.eq(result.details[1].phase, "installed")
   H.eq(result.details[1].after_commit, initial)
   H.eq(manager.last_operation, task)
-  assert(vim.iter(task.events):any(function(event)
-    return event.stdout == "build-output"
-  end))
+  assert(vim.iter(task.events):any(
+    ---@param event plugin_tools.ProgressEvent
+    function(event)
+      return event.stdout == "build-output"
+    end
+  ))
   local snapshot = task:snapshot()
   snapshot.details[1].id = "changed"
   H.eq(task.items.progress.id, "progress")

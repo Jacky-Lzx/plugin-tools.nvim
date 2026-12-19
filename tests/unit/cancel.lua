@@ -33,20 +33,23 @@ H.case("active cancellation stops child processes and queued packages before cle
   })
   local task = m:install({ concurrency = 1 })
   assert(vim.wait(10000, function()
-    return vim.uv.fs_stat(ready) and vim.uv.fs_stat(child)
+    return vim.uv.fs_stat(ready) ~= nil and vim.uv.fs_stat(child) ~= nil
   end))
   local result, err = task:wait(1)
   H.eq(result, nil)
-  assert(err:find("still running", 1, true) and not task.cancel_requested)
+  assert(err and err:find("still running", 1, true) and not task.cancel_requested)
   require("plugin_tools.commands").run(m, { "cancel" })
   H.wait(task, "operation cancelled")
   H.eq(task.report.status, "cancelled")
   H.eq(task.items.later.phase, "rolled_back")
   H.eq(vim.uv.fs_stat(m.graph.root .. "/first"), nil)
   H.eq(vim.uv.fs_stat(m.lockfile), nil)
-  assert(not vim.iter(task.events):any(function(event)
-    return event.id == "later" and event.phase == "cloning"
-  end))
+  assert(not vim.iter(task.events):any(
+    ---@param event plugin_tools.ProgressEvent
+    function(event)
+      return event.id == "later" and event.phase == "cloning"
+    end
+  ))
   clean(m)
   -- The completion callback waits for inherited output pipes to close, so a
   -- surviving child would hold the operation open until the test times out.
@@ -63,7 +66,7 @@ H.case("parallel cancellation drains every active worker before releasing the op
   })
   local task = m:install({ concurrency = 2 })
   assert(vim.wait(10000, function()
-    return vim.uv.fs_stat(first) and vim.uv.fs_stat(second)
+    return vim.uv.fs_stat(first) ~= nil and vim.uv.fs_stat(second) ~= nil
   end))
   assert(task:cancel())
   H.wait(task, "operation cancelled")
@@ -121,15 +124,15 @@ H.case("publication and rollback reject cancellation and finish consistently", f
   H.eq(#failed.observer_errors, 0)
   clean(m)
 end)
-H.case("cancellation cleanup failures retain recovery state and can be recovered", function()
+H.case("cancellation cleanup failures retain recovery state and can be recovered", function(t)
   local m = manager("cleanup", { { id = "cancel", source = source, build = function() end } })
   local remove = vim.fn.delete
-  vim.fn.delete = function(path, flags)
+  local delete_stub = t:stub(vim.fn, "delete", function(path, flags)
     if path:find(m.graph.root .. "/.stage-", 1, true) == 1 then
       return -1
     end
     return remove(path, flags)
-  end
+  end)
   local task = m:install({
     on_progress = function(event)
       if event.phase == "building" then
@@ -138,7 +141,7 @@ H.case("cancellation cleanup failures retain recovery state and can be recovered
     end,
   })
   local ok, err = pcall(H.wait, task, "operation cancelled")
-  vim.fn.delete = remove
+  delete_stub:restore()
   assert(ok, err)
   H.eq(task.report.status, "failed")
   H.eq(task.report.recovery_required, true)

@@ -1,14 +1,12 @@
 local test = require("base_tools.test")
 local requirements = require("plugin_tools.requirements")
 
-test.it("reports unsupported editors before loading dependencies", function()
-  local has = vim.fn.has
-  vim.fn.has = function()
+test.it("reports unsupported editors before loading dependencies", function(t)
+  t:stub(vim.fn, "has", function()
     return 0
-  end
+  end)
   local version, err = requirements.check()
-  vim.fn.has = has
-  assert(not version and err:find("0.13", 1, true))
+  assert(not version and err and err:find("0.13", 1, true))
 end)
 
 test.it("health explains unavailable dependencies without setup", function()
@@ -30,6 +28,6 @@ test.it("rejects incompatible versions", function()
   package.loaded["base_tools.version"] = "0.1.1"
   local ok, err = pcall(require("plugin_tools").setup)
   package.loaded["base_tools.version"] = nil
-  assert(not ok and err:find("0.1.28", 1, true))
+  assert(not ok and tostring(err):find("0.1.28", 1, true))
 end)
 test.run()

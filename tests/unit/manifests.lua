@@ -25,7 +25,7 @@ local function options(name, ...)
   }
 end
 
-H.case("first startup installs shared and cyclic requirements before configuration", function()
+H.case("first startup installs shared and cyclic requirements before configuration", function(t)
   local app, extra, backend, bridge = repo("app"), repo("extra"), repo("backend"), repo("bridge")
   manifest(app, "backend", "bridge")
   manifest(extra, "backend")
@@ -56,16 +56,17 @@ H.case("first startup installs shared and cyclic requirements before configurati
   H.eq(calls, 1)
   vim.o.runtimepath, package.loaded.manifest_backend = original_rtp, nil
 
-  local system, open = vim.system, io.open
-  vim.system = function()
+  local open = io.open
+  local system_stub = t:stub(vim, "system", function()
     error("unexpected process during ready startup")
-  end
-  io.open = function(path, ...)
+  end)
+  local open_stub = t:stub(io, "open", function(path, ...)
     assert(path ~= opts.lockfile, "unexpected startup lockfile read")
     return open(path, ...)
-  end
+  end)
   local fresh = Tools.new(opts):start()
-  vim.system, io.open = system, open
+  system_stub:restore()
+  open_stub:restore()
   H.eq(fresh.last_operation, nil)
   H.eq(calls, 2)
   vim.o.runtimepath, package.loaded.manifest_backend = original_rtp, nil

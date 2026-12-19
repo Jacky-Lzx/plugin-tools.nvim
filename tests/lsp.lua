@@ -25,7 +25,7 @@ local id = assert(vim.lsp.start({
   },
   handlers = {
     ["textDocument/publishDiagnostics"] = function(_, result)
-      if result.uri == vim.uri_from_bufnr(buf) then
+      if result.uri == vim.uri.from_buf(buf) then
         diagnostics = result.diagnostics
       end
     end,
@@ -46,17 +46,18 @@ local function check_completion(source, expected)
     if not client.initialized then
       return false
     end
-    local responses = vim.lsp.buf_request_sync(buf, "textDocument/completion", {
-      textDocument = { uri = vim.uri_from_bufnr(buf) },
+    local response = client:request_sync("textDocument/completion", {
+      textDocument = { uri = vim.uri.from_buf(buf) },
       position = { line = line, character = character },
       context = { triggerKind = 1 },
-    }, 5000)
-    local response = responses and responses[id]
+    }, 5000, buf)
     if response and response.err then
       error(vim.inspect(response.err))
     end
     local result = response and response.result
-    for _, item in ipairs(result and (result.items or result) or {}) do
+    ---@type lsp.CompletionItem[]
+    local items = result and (result.items or result) or {}
+    for _, item in ipairs(items) do
       labels[item.label:match("^[%w_]+") or item.label] = true
     end
     for _, label in ipairs(expected) do
@@ -122,7 +123,7 @@ local ok, err = xpcall(function()
   })
   -- Flush pending didChange before waiting for server diagnostics.
   vim.lsp.buf_request_sync(buf, "textDocument/hover", {
-    textDocument = { uri = vim.uri_from_bufnr(buf) },
+    textDocument = { uri = vim.uri.from_buf(buf) },
     position = { line = 0, character = 35 },
   }, 5000)
   assert(
@@ -152,7 +153,7 @@ local ok, err = xpcall(function()
     "return opts",
   })
   vim.lsp.buf_request_sync(buf, "textDocument/hover", {
-    textDocument = { uri = vim.uri_from_bufnr(buf) },
+    textDocument = { uri = vim.uri.from_buf(buf) },
     position = { line = 2, character = 8 },
   }, 5000)
   assert(

@@ -4,7 +4,7 @@ function M.check()
   vim.health.start("plugin-tools.nvim " .. require("plugin_tools.version"))
   local version, err = require("plugin_tools.requirements").check()
   if not version then
-    vim.health.error(err, { "See :help plugin-tools-quickstart" })
+    vim.health.error(assert(err), { "See :help plugin-tools-quickstart" })
     return
   end
   vim.health.ok("base-tools.nvim " .. version)

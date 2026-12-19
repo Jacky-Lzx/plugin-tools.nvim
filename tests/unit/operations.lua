@@ -97,19 +97,19 @@ H.case("parallel staging waits for all workers before rollback", function()
   H.eq(vim.fn.glob(root .. "/.stage-*", false, true), {})
 end)
 
-H.case("lockfile write failure rolls back published checkouts", function()
+H.case("lockfile write failure rolls back published checkouts", function(t)
   local invalid = H.root .. "/directory-instead-of-file"
   vim.fn.mkdir(invalid, "p")
   -- Fail publication only after reading a valid lockfile.
   local write = U.write_json
-  U.write_json = function(path, value)
+  local write_json_stub = t:stub(U, "write_json", function(path, value)
     if path == lockfile then
       error("simulated lock write failure")
     end
     return write(path, value)
-  end
+  end)
   H.wait(m:update(), "simulated lock write failure")
-  U.write_json = write
+  write_json_stub:restore()
   H.eq(H.git(root .. "/source", "rev-parse", "HEAD"), second)
 end)
 
@@ -251,14 +251,14 @@ H.case("unchanged updates skip builds and publication while rebuild and recipe c
   same:start()
   local dir = same.graph.packages.source.dir
   local ino = vim.uv.fs_stat(dir).ino
-  local lock_stat = vim.uv.fs_stat(same.lockfile)
+  local lock_stat = assert(vim.uv.fs_stat(same.lockfile))
   local report = H.wait(same:plan())
   H.eq(report.details[1].build, false)
   local applied = H.wait(same:update({ plan = report }))
   H.eq(applied.details[1].phase, "unchanged")
   H.eq(applied.restart_required, false)
   H.eq(vim.uv.fs_stat(dir).ino, ino)
-  H.eq(vim.uv.fs_stat(same.lockfile).mtime, lock_stat.mtime)
+  H.eq(assert(vim.uv.fs_stat(same.lockfile)).mtime, lock_stat.mtime)
   H.eq(vim.fn.readfile(counter), { "built" })
   H.wait(same:update({ rebuild = true }))
   H.eq(vim.fn.readfile(counter), { "builtbuilt" })

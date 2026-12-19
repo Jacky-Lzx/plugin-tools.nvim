@@ -16,7 +16,7 @@ end
 local function directory(path)
   local stat = uv.fs_lstat(path)
   U.check(not stat or stat.type == "directory", "refusing symlink/non-directory recovery path " .. path)
-  return stat ~= nil
+  return stat
 end
 
 local function validate(data, manager)
@@ -32,8 +32,9 @@ local function validate(data, manager)
       type(path) == "string" and vim.fs.dirname(path) == data.root and vim.fs.basename(path):match("^%.stage%-"),
       "unsafe staging path in journal"
     )
-    if directory(path) then
-      local stat, identity = uv.fs_lstat(path), data.staging_identity[path]
+    local stat = directory(path)
+    if stat then
+      local identity = data.staging_identity[path]
       U.check(
         identity and identity.dev == stat.dev and identity.ino == stat.ino,
         "staging directory was replaced: " .. path

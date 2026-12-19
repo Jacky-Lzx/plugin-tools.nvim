@@ -41,11 +41,11 @@ function M.collect(manager)
     local pid = owner and owner.pid
     local valid = type(pid) == "number" and pid > 0 and pid % 1 == 0
     local alive, err
-    if valid then
+    if valid and pid then
       alive, err = vim.uv.kill(pid, 0)
     end
     local exited = valid and not alive and tostring(err):find("ESRCH", 1, true)
-    busy = busy or owner and owner.finished ~= true and valid and not exited
+    busy = busy or (owner ~= nil and owner.finished ~= true and valid and not exited)
     if busy then
       issue("info", "Package operation lock is held by a running process.", { "Wait for the operation to finish" })
     else

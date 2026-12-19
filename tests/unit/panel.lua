@@ -30,7 +30,7 @@ local function cursor(id)
   error("Missing row " .. id)
 end
 
-H.case("panel is searchable, preserves selection and exposes configuration details", function()
+H.case("panel is searchable, preserves selection and exposes configuration details", function(t)
   H.eq(vim.bo.filetype, "plugin-tools")
   assert(text():find("managed", 1, true) and text():find("external", 1, true))
   cursor("panel")
@@ -42,12 +42,11 @@ H.case("panel is searchable, preserves selection and exposes configuration detai
   press("o")
   assert(text():find("referenced_by", 1, true), "Full configuration is no longer accessible")
   press("o")
-  local input = vim.ui.input
-  vim.ui.input = function(_, callback)
+  local input_stub = t:stub(vim.ui, "input", function(_, callback)
     callback("panel")
-  end
+  end)
   press("/")
-  vim.ui.input = input
+  input_stub:restore()
   H.eq(view.filter, "panel")
   assert(view.selected.panel)
   -- Directory filtering is also supported; this fixture's root contains panel.
@@ -62,12 +61,12 @@ H.case("selected updates render live progress and the operation log", function()
   H.write(source .. "/next", "updated")
   H.commit(source, "panel update")
   press("u")
-  local task = manager.last_operation
+  local task = assert(manager.last_operation)
   H.wait(task)
   assert(vim.wait(1000, function()
     return text():find("updated", 1, true) ~= nil
   end))
-  H.eq(task.result.packages, { "panel" })
+  H.eq(assert(task.result).packages, { "panel" })
   press("l")
   assert(text():find("Operation log", 1, true) and text():find("panel-build", 1, true))
   press("l")
@@ -82,7 +81,7 @@ H.case("selected updates render live progress and the operation log", function()
   H.wait(manager.last_operation)
   H.eq(manager.last_plan, nil)
   press("u")
-  local pending = manager.last_operation
+  local pending = assert(manager.last_operation)
   press("q")
   H.eq(vim.api.nvim_buf_is_valid(view.buf), false)
   H.eq(next(pending.observers), nil)
@@ -114,7 +113,7 @@ H.case("floating layout adapts to Unicode paths, themes and narrow windows", fun
   press(" ")
   press("<CR>")
   for _, size in ipairs({ 132, 88, 60, 38 }) do
-    vim.api.nvim_win_set_width(panel.win, size)
+    vim.api.nvim_win_resize(panel.win, size, -1)
     panel:render()
     for _, line in ipairs(vim.api.nvim_buf_get_lines(panel.buf, 0, -1, false)) do
       assert(vim.fn.strdisplaywidth(line) <= size - 2, "Panel overflow at width " .. size .. ": " .. line)
@@ -125,7 +124,7 @@ H.case("floating layout adapts to Unicode paths, themes and narrow windows", fun
   local namespace = vim.api.nvim_get_namespaces()["plugin-tools-panel"]
   local groups = {}
   for _, mark in ipairs(vim.api.nvim_buf_get_extmarks(panel.buf, namespace, 0, -1, { details = true })) do
-    local detail = mark[4]
+    local detail = assert(mark[4])
     groups[detail.hl_group or detail.line_hl_group] = true
   end
   assert(
@@ -188,7 +187,7 @@ H.case("startup profile sorts timings, keeps focus and adapts to narrow windows"
   press("<CR>")
   assert(contents():gsub("%s", ""):find("plugin/slow.lua", 1, true))
   for _, size in ipairs({ 132, 88, 60, 38 }) do
-    vim.api.nvim_win_set_width(panel.win, size)
+    vim.api.nvim_win_resize(panel.win, size, -1)
     panel:render()
     for _, line in ipairs(vim.api.nvim_buf_get_lines(panel.buf, 0, -1, false)) do
       assert(vim.fn.strdisplaywidth(line) <= size - 2, "Profile overflow: " .. line)
@@ -264,7 +263,7 @@ H.case("declared children form a tree while profiles keep parents and independen
   for _, mode in ipairs({ "status", "profile" }) do
     panel.mode = mode
     for _, size in ipairs({ 132, 88, 60, 38 }) do
-      vim.api.nvim_win_set_width(panel.win, size)
+      vim.api.nvim_win_resize(panel.win, size, -1)
       panel:render()
       for _, line in ipairs(lines()) do
         assert(vim.fn.strdisplaywidth(line) <= size - 2, "Hierarchy overflow: " .. line)

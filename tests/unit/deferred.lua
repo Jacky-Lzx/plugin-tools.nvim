@@ -16,7 +16,7 @@ H.case("cold roots stay invisible until explicit use, with native scripts before
   H.write(
     dir .. "/lua/demand_backend.lua",
     [[return {
-    setup = function(opts) assert(vim.g.demand_after == 1); _G.demand_options = opts end,
+    setup = function(opts) assert(vim.g.demand_after == 1); vim.g.demand_options = opts end,
     run = function() return 'ok' end,
   }]]
   )
@@ -27,7 +27,7 @@ H.case("cold roots stay invisible until explicit use, with native scripts before
   H.eq(vim.g.demand_vim, nil)
   H.eq(pcall(require, "demand_backend"), false)
   H.eq(m:use("cold").run(), "ok")
-  H.eq(_G.demand_options, { answer = 42 })
+  H.eq(vim.g.demand_options, { answer = 42 })
   m:use("cold")
   H.eq(vim.g.demand_vim, 1)
   H.eq(m.states.cold.count, 1)
@@ -61,7 +61,7 @@ H.case("mounting a dependency exposes it without initialization; children share 
           {
             id = "backend.child",
             config = function()
-              _G.child_ready = true
+              vim.g.child_ready = true
             end,
           },
         },
@@ -72,7 +72,7 @@ H.case("mounting a dependency exposes it without initialization; children share 
   H.eq(m.states["backend.child"].phase, "mounted")
   H.eq(m.states.backend.count, 0)
   m:activate("backend.child")
-  H.eq(_G.child_ready, true)
+  H.eq(vim.g.child_ready, true)
   H.eq(m.states.backend.count, 0)
   reset()
 end)
@@ -159,7 +159,8 @@ end)
 
 H.case("invalid declarations and late script errors remain explicit", function()
   H.raises(function()
-    Tools.new({ specs = { { id = "bad", dir = H.root, mount = "later" } } })
+    local invalid = { id = "bad", dir = H.root, mount = "later" }
+    Tools.new({ specs = { invalid } })
   end, "mount must be")
   H.raises(function()
     Tools.new({ specs = { { id = "bad", dir = H.root, ft = { "*" } } } })

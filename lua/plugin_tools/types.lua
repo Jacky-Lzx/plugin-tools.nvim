@@ -167,6 +167,7 @@
 ---@field error? string
 ---@field reason? string
 ---@field mount_reason? string
+---@field mount_trigger? plugin_tools.Trigger
 ---@field trigger? plugin_tools.Trigger
 ---@field duration_ms? number Inclusive initialization time.
 ---@field self_ms? number Exclusive initialization time.
@@ -183,7 +184,7 @@
 
 ---@class plugin_tools.Status
 ---@field id string
----@field package? string
+---@field ["package"]? string
 ---@field dir? string
 ---@field managed? boolean
 ---@field parents? string[]
@@ -191,6 +192,13 @@
 ---@field state plugin_tools.State
 ---@field selected? boolean False for inactive declarations.
 ---@field declarations? table[]
+
+---@class plugin_tools.OptionChange
+---@field path (string|integer)[]
+---@field operation 'clear'|'replace'
+---@field origin string
+---@field position string
+---@field declaration integer
 
 ---@class plugin_tools.Explanation: plugin_tools.Status
 ---@field source? string
@@ -201,7 +209,7 @@
 ---@field mount? plugin_tools.Mount|'none'
 ---@field ft? string[]
 ---@field opts? table
----@field option_history? table[]
+---@field option_history? plugin_tools.OptionChange[]
 
 ---@class plugin_tools.Timings
 ---@field enabled? boolean

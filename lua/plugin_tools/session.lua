@@ -1,5 +1,6 @@
 local M = {}
 local source = debug.getinfo(1, "S").source:sub(2)
+---@type string?
 local module_dir = vim.fs.dirname(source)
 while
   module_dir

@@ -1,4 +1,10 @@
 local U = require("plugin_tools.util")
+---@class plugin_tools.Runtime
+---@field roots table<string, table>
+---@field order table[]
+---@field help_views? table<string, boolean>
+---@field guard_group? integer
+---@field manager plugin_tools.Manager
 local Runtime = {}
 Runtime.__index = Runtime
 local sequence = 0

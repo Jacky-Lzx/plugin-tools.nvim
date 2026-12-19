@@ -40,7 +40,7 @@ H.case("missing local tags are cached and help jumps into the original read-only
   assert(vim.uv.fs_chmod(dir .. "/doc", 493)) -- 0755
 end)
 
-H.case("stale checkout tags do not hide new tags and cache reuse avoids regeneration", function()
+H.case("stale checkout tags do not hide new tags and cache reuse avoids regeneration", function(t)
   local dir = H.root .. "/stale"
   local file = dir .. "/doc/stale.txt"
   local stale = "old-help\tstale.txt\t/*old-help*"
@@ -51,16 +51,16 @@ H.case("stale checkout tags do not hide new tags and cache reuse avoids regenera
   H.eq(vim.fn.readfile(dir .. "/doc/tags"), { stale })
   local cmd = vim.api.nvim_cmd
   local calls = 0
-  vim.api.nvim_cmd = function(command, options)
+  local nvim_cmd_stub = t:stub(vim.api, "nvim_cmd", function(command, options)
     if command.cmd == "helptags" then
       calls = calls + 1
     end
     return cmd(command, options)
-  end
+  end)
   local cache = Help.prepare(dir)
   H.eq(cache, m.runtime.roots[dir].help)
   H.eq(calls, 0)
-  vim.api.nvim_cmd = cmd
+  nvim_cmd_stub:restore()
   assert(vim.uv.fs_unlink(cache .. "/doc/tags"))
   Help.prepare(dir)
   jump("new-help", file)
@@ -144,7 +144,7 @@ H.case("changed, added and removed documentation refreshes cached indexes", func
   H.write(file, "*before-refresh*\n")
   local m = manager(dir)
   local cache = assert(m.runtime.roots[dir].help)
-  local before = vim.uv.fs_stat(file)
+  local before = assert(vim.uv.fs_stat(file))
   H.write(file, "*after-refresh-longer*\n")
   assert(vim.uv.fs_utime(file, before.atime.sec, before.mtime.sec))
   H.write(dir .. "/doc/extra.txt", "*added-help*\n")
@@ -199,14 +199,13 @@ H.case("the manager's own help is indexed even when it is not a declared package
   jump("plugin-tools-api", vim.fn.getcwd() .. "/doc/plugin-tools.txt")
 end)
 
-H.case("malformed documentation warns without preventing runtime startup", function()
+H.case("malformed documentation warns without preventing runtime startup", function(t)
   local dir = H.root .. "/bad-help"
   H.write(dir .. "/doc/bad.txt", "*duplicate-help*\n*duplicate-help*\n")
-  local notify = vim.notify
   local warnings = {}
-  vim.notify = function(message)
+  local notify_stub = t:stub(vim, "notify", function(message)
     warnings[#warnings + 1] = message
-  end
+  end)
   local m = manager(dir)
   H.eq(m.states["help-fixture"].phase, "mounted")
   assert(
@@ -215,10 +214,10 @@ H.case("malformed documentation warns without preventing runtime startup", funct
     end),
     vim.inspect(warnings)
   )
-  vim.notify = notify
+  notify_stub:restore()
 end)
 
-H.case("combined help preserves duplicate priority, stale source tags and translations", function()
+H.case("combined help preserves duplicate priority, stale source tags and translations", function(t)
   local one, two = H.root .. "/bundle-one", H.root .. "/bundle-two"
   H.write(one .. "/doc/one.txt", "*bundle-one*\n*bundle-shared*\n")
   H.write(one .. "/doc/old.txt", "stale source marker\n")
@@ -256,13 +255,13 @@ H.case("combined help preserves duplicate priority, stale source tags and transl
   local input = { first, one, second, two }
   local result = Bundle.paths(input, source, owned)
   local rename, writes = vim.uv.fs_rename, 0
-  vim.uv.fs_rename = function(...)
+  local fs_rename_stub = t:stub(vim.uv, "fs_rename", function(...)
     writes = writes + 1
     return rename(...)
-  end
+  end)
   H.eq(Bundle.paths(input, source, owned), result)
   H.eq(writes, 0)
-  vim.uv.fs_rename = rename
+  fs_rename_stub:restore()
 end)
 
 H.case("user runtime roots remain barriers between combined help groups", function()
@@ -305,30 +304,30 @@ H.case("late mounts replace old help views while initialization stays cold", fun
   H.eq(m.states.three.phase, "mounted")
 end)
 
-H.case("help bundle publication errors fall back to individual indexes", function()
+H.case("help bundle publication errors fall back to individual indexes", function(t)
   local one, three = H.root .. "/bundle-one", H.root .. "/bundle-three"
   local first, third = Help.prepare(one), Help.prepare(three)
   local input = { first, one, third, three }
-  local rename, notify, warnings = vim.uv.fs_rename, vim.notify, {}
-  vim.uv.fs_rename = function()
+  local warnings = {}
+  local fs_rename_stub = t:stub(vim.uv, "fs_rename", function()
     return nil, "fixture help publication failure"
-  end
-  vim.notify = function(message)
+  end)
+  local notify_stub = t:stub(vim, "notify", function(message)
     warnings[#warnings + 1] = message
-  end
+  end)
   local result, views = require("plugin_tools.help_bundle").paths(
     input,
     { [first] = one, [third] = three },
     { [first] = true, [one] = true, [third] = true, [three] = true }
   )
-  vim.uv.fs_rename = rename
+  fs_rename_stub:restore()
   H.eq(result, input)
   H.eq(views, {})
   assert(vim.wait(1000, function()
     return #warnings > 0
   end))
   assert(warnings[1]:find("cannot combine help indexes", 1, true))
-  vim.notify = notify
+  notify_stub:restore()
   U.set_runtime_paths(vim.list_extend(result, vim.deepcopy(original)))
   jump("bundle-three", three .. "/doc/three.txt")
 end)

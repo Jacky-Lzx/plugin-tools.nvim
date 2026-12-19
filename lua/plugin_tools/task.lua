@@ -11,6 +11,11 @@
 ---@field items table<string, plugin_tools.PackageProgress>
 ---@field order string[]
 ---@field events plugin_tools.ProgressEvent[]
+---@field started_at integer
+---@field finished_at? integer
+---@field observers table<function, boolean>
+---@field observer_errors string[]
+---@field _cancel? fun()
 ---@field result? plugin_tools.OperationReport Successful report after completion.
 ---@field report? plugin_tools.OperationReport Final report, including failure/cancellation.
 ---@field error? string Failure/traceback after completion.

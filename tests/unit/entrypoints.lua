@@ -5,12 +5,11 @@ local manager = Tools.setup({
   lockfile = H.root .. "/lock.json",
   specs = { { id = "local", dir = H.root } },
 })
-local notices = {}
-vim.notify = function(message)
-  notices[#notices + 1] = message
-end
-
-H.case("default manager commands inspect and finish asynchronous operations", function()
+H.case("default manager commands inspect and finish asynchronous operations", function(t)
+  local notices = {}
+  t:stub(vim, "notify", function(message)
+    notices[#notices + 1] = message
+  end)
   H.eq(Tools.has("local"), true)
   vim.cmd("PluginTools status")
   assert(table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), "\n"):find("local", 1, true))

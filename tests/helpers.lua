@@ -2,7 +2,7 @@ local H = { count = 0 }
 local root = vim.fn.tempname()
 vim.fn.mkdir(root, "p")
 H.root = root
-vim.opt.runtimepath:prepend(vim.fn.getcwd())
+vim.opt.rtp:prepend(vim.fn.getcwd())
 
 function H.write(path, text)
   vim.fn.mkdir(vim.fs.dirname(path), "p")
@@ -21,7 +21,11 @@ end
 function H.case(name, fn)
   -- These scenarios run in order and share real Git repositories. Preserve
   -- their setup order while reporting individual results to the Lua runner.
-  local ok, err = xpcall(fn, debug.traceback)
+  local t = require("base_tools.test.context").new()
+  local ok, err = xpcall(fn, debug.traceback, t)
+  t:cleanup(function(cleanup)
+    cleanup()
+  end)
   if vim.g.base_test_results then
     require("base_tools.test.reporter").record(ok and "passed" or "failed", name, err)
   end

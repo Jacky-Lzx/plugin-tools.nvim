@@ -22,6 +22,7 @@ function M.watch(manager)
     return
   end
   sequence = sequence + 1
+  ---@type integer?
   local group = vim.api.nvim_create_augroup("PluginToolsFiletypes" .. sequence, { clear = true })
   manager.stop_watching = function()
     if group then

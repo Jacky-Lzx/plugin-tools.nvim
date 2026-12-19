@@ -1,27 +1,26 @@
 local H = dofile("tests/helpers.lua")
 local Tools = require("plugin_tools")
-local original_rtp = vim.opt.runtimepath:get()
+local original_rtp = vim.o.runtimepath
 
-H.case("no processes, source scans, lockfile reads, or dependency setup on startup", function()
+H.case("no processes, source scans, lockfile reads, or dependency setup on startup", function(t)
   H.write(
     H.root .. "/lua/cold_backend.lua",
     [[
-_G.backend_required = (_G.backend_required or 0) + 1
-return { setup = function(opts) _G.backend_opts = opts end, render = function() return 'rendered' end }
+vim.g.backend_required = (vim.g.backend_required or 0) + 1
+return { setup = function(opts) vim.g.backend_opts = opts end, render = function() return 'rendered' end }
 ]]
   )
   local trigger
   require("plugin_tools.help").prepare(vim.fn.getcwd())
-  local system, glob, readfile = vim.system, vim.fn.globpath, io.open
-  vim.system = function()
+  local system_stub = t:stub(vim, "system", function()
     error("process spawned during startup")
-  end
-  vim.fn.globpath = function()
+  end)
+  local globpath_stub = t:stub(vim.fn, "globpath", function()
     error("plugin source scanned during startup")
-  end
-  io.open = function()
+  end)
+  local open_stub = t:stub(io, "open", function()
     error("file read during startup")
-  end
+  end)
   local manager = Tools.new({
     specs = {
       {
@@ -47,28 +46,30 @@ return { setup = function(opts) _G.backend_opts = opts end, render = function() 
   H.eq(manager:explain("b").referenced_by, { "a" })
   H.eq(trigger(), "rendered")
   H.eq(trigger(), "rendered")
-  H.eq(_G.backend_required, 1)
-  H.eq(_G.backend_opts, { answer = 42 })
+  H.eq(vim.g.backend_required, 1)
+  H.eq(vim.g.backend_opts, { answer = 42 })
   H.eq(manager:explain("b").state.count, 1)
-  vim.system, vim.fn.globpath, io.open = system, glob, readfile
+  system_stub:restore()
+  globpath_stub:restore()
+  open_stub:restore()
 end)
 
-H.case("runtimepath is assigned once and preserves commas and Unicode", function()
+H.case("runtimepath is assigned once and preserves commas and Unicode", function(t)
   local path = H.root .. "/a,b 中文"
   vim.fn.mkdir(path .. "/after", "p")
   local changes = 0
-  local previous = vim.opt.runtimepath:get()
+  local previous = vim.o.runtimepath
   local set = vim.api.nvim_set_option_value
-  vim.api.nvim_set_option_value = function(name, value, opts)
+  local nvim_set_option_value_stub = t:stub(vim.api, "nvim_set_option_value", function(name, value, opts)
     if name == "runtimepath" then
       changes = changes + 1
     end
     return set(name, value, opts)
-  end
+  end)
   local m = Tools.new({ specs = { { id = "a", dir = path, children = { { id = "child" } } } } }):start()
   m:start()
   H.eq(changes, 1)
-  vim.api.nvim_set_option_value = set
+  nvim_set_option_value_stub:restore()
   local paths = require("plugin_tools.util").runtime_paths()
   local positions = {}
   for i, p in ipairs(paths) do
@@ -83,7 +84,7 @@ H.case("runtimepath is assigned once and preserves commas and Unicode", function
     end
   end
   H.eq(count, 1)
-  vim.opt.runtimepath = previous
+  vim.o.runtimepath = previous
 end)
 
 H.case("literal and escaped runtime paths retain empty entries and isolated results", function()
@@ -245,5 +246,5 @@ H.case("configuration failures are visible and startup is not silently retried",
   end, "previous startup failed")
 end)
 
-vim.opt.runtimepath = original_rtp
+vim.o.runtimepath = original_rtp
 H.finish()

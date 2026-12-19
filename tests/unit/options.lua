@@ -44,7 +44,7 @@ H.case("option type changes replace prior values and preserve replacement histor
   end
 end)
 
-H.case("contexts copy opts once on demand and remain isolated", function()
+H.case("contexts copy opts once on demand and remain isolated", function(t)
   local unused, used
   local source = { nested = { value = 1 } }
   local m = Tools.new({
@@ -72,14 +72,14 @@ H.case("contexts copy opts once on demand and remain isolated", function()
     },
   })
   local copy, counts = vim.deepcopy, { unused = 0, used = 0 }
-  vim.deepcopy = function(value, ...)
+  local deepcopy_stub = t:stub(vim, "deepcopy", function(value, ...)
     for id in pairs(counts) do
       if value == m.graph.nodes[id].opts then
         counts[id] = counts[id] + 1
       end
     end
     return copy(value, ...)
-  end
+  end)
   local ok, err = pcall(function()
     m:start()
     H.eq(counts, { unused = 0, used = 1 })
@@ -91,7 +91,7 @@ H.case("contexts copy opts once on demand and remain isolated", function()
     H.eq(m.graph.nodes.unused.opts.nested.value, 1)
     H.eq(m.graph.nodes.used.opts.nested.value, 1)
   end)
-  vim.deepcopy = copy
+  deepcopy_stub:restore()
   assert(ok, err)
 end)
 

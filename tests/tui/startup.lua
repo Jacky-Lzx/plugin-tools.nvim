@@ -116,10 +116,13 @@ for _, automatic in ipairs({ false, true }) do
       assert(before.front.startup_config_ms > 0 and not before.backend.startup_ms)
       for _, file in ipairs({ "/plugin/entry.lua", "/after/plugin/entry.lua", "/ftdetect/example.lua" }) do
         assert(
-          vim.iter(before.front.scripts):any(function(item)
-            return vim.endswith(item.file, file)
-              and (file ~= "/plugin/entry.lua" or not item.file:find("/after/", 1, true))
-          end),
+          vim.iter(before.front.scripts):any(
+            ---@param item {file:string}
+            function(item)
+              return vim.endswith(item.file, file)
+                and (file ~= "/plugin/entry.lua" or not item.file:find("/after/", 1, true))
+            end
+          ),
           file
         )
       end

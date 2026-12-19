@@ -18,7 +18,8 @@
 ---@field clean fun(opts?: plugin_tools.OperationOptions): plugin_tools.Task Preview unused managed packages; dry_run=false removes them.
 ---@field plan fun(opts?: plugin_tools.OperationOptions): plugin_tools.Task Preview exact update revisions, builds and Git changes.
 ---@field recover fun(opts?: plugin_tools.OperationOptions): plugin_tools.Task Preview an interrupted transaction; dry_run=false applies recovery.
-local M = { version = require("plugin_tools.version") }
+local M = {}
+M.version = require("plugin_tools.version")
 local current
 
 ---Create an isolated manager; call :start() when packages should be mounted.

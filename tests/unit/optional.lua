@@ -2,13 +2,13 @@ local H = dofile("tests/helpers.lua")
 local resolve = require("plugin_tools.graph").resolve
 local Tools = require("plugin_tools")
 
-H.case("unselected declarations omit packages and do not inspect checkout directories", function()
+H.case("unselected declarations omit packages and do not inspect checkout directories", function(t)
   local U = require("plugin_tools.util")
   local directory = U.directory
-  U.directory = function(path)
+  local directory_stub = t:stub(U, "directory", function(path)
     assert(not path:find("uninstalled", 1, true), "Dormant checkout was inspected")
     return directory(path)
-  end
+  end)
   local m = Tools.new({
     profile = false,
     dev = { path = H.root .. "/uninstalled", fallback = false },
@@ -32,7 +32,7 @@ H.case("unselected declarations omit packages and do not inspect checkout direct
       },
     },
   }):start()
-  U.directory = directory
+  directory_stub:restore()
   H.eq(m.graph.order, {})
   H.eq(m.graph.package_order, {})
   H.eq(m.states, {})
