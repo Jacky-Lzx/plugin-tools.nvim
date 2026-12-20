@@ -128,7 +128,7 @@ function M.prepare(root)
   local ok, cache = pcall(prepare, root)
   if not ok then
     vim.schedule(function()
-      vim.notify("plugin-tools: cannot index help for " .. root .. ": " .. tostring(cache), vim.log.levels.WARN)
+      require("plugin_tools.context"):warn("cannot index help for " .. root .. ": " .. tostring(cache))
     end)
     return
   end

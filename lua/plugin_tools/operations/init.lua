@@ -292,7 +292,7 @@ function M.run(manager, action, opts)
     if opts.on_complete then
       local callback_ok, callback_err = pcall(opts.on_complete, task.result, task.error)
       if not callback_ok then
-        vim.notify(tostring(callback_err), vim.log.levels.ERROR)
+        require("plugin_tools.context"):error(callback_err, { compact = true })
       end
     end
   end)

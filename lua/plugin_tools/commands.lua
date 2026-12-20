@@ -10,7 +10,7 @@ function M.run(manager, args)
   elseif action == "cancel" then
     assert(#args == 1, "usage: PluginTools cancel")
     if not manager.operation or not manager.operation:cancel() then
-      context:notify("No cancellable operation", vim.log.levels.INFO)
+      context:info("No cancellable operation")
     end
   elseif action == "explain" then
     assert(args[2], "usage: PluginTools explain {id}")
@@ -47,11 +47,12 @@ function M.run(manager, args)
           manager:open()
           return
         end
-        context:notify(
-          err or vim.inspect(result),
-          err and vim.log.levels.ERROR or vim.log.levels.INFO,
-          { title = "PluginTools " .. action, filetype = err and "text" or "lua" }
-        )
+        local title = "PluginTools " .. action
+        if err then
+          context:error(err, { title = title, filetype = "text", compact = true })
+        else
+          context:inspect(result, { title = title })
+        end
       end,
     })
     if action == "plan" or action == "recover" then

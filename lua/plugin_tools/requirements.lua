@@ -18,7 +18,7 @@ function M.check()
   if not loaded then
     return nil, "Could not load base-tools.nvim. " .. tostring(dependency)
   end
-  local version, reason = dependency.check("base_tools", "^0.1.28")
+  local version, reason = dependency.check("base_tools", "^0.1.31")
   if not version then
     return nil, "base-tools.nvim " .. reason
   end

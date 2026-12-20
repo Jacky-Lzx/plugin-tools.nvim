@@ -164,13 +164,13 @@ function View:operate(action, opts)
       ids = { self:current() }
     end
     if #ids == 0 then
-      context:notify("select a plugin first", vim.log.levels.WARN)
+      context:warn("select a plugin first")
       return
     end
     table.sort(ids)
     for _, id in ipairs(ids) do
       if not self.manager.checkout_graph.nodes[id] then
-        context:notify(id .. " is inactive; enable it in the manifest first", vim.log.levels.WARN)
+        context:warn(id .. " is inactive; enable it in the manifest first")
         return
       end
     end
@@ -178,7 +178,7 @@ function View:operate(action, opts)
   end
   local ok, task = pcall(self.manager[action], self.manager, opts)
   if not ok then
-    context:notify(tostring(task), vim.log.levels.ERROR)
+    context:error(tostring(task))
     return
   end
   self:attach(task)
@@ -320,7 +320,7 @@ function M.open(manager, opts)
     end, "Preview cleanup")
     map("a", function()
       if not manager.last_plan then
-        context:notify("create a plan with p first", vim.log.levels.WARN)
+        context:warn("create a plan with p first")
         return
       end
       view:operate("update", { plan = manager.last_plan })

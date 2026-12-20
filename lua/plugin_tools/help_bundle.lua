@@ -141,7 +141,7 @@ local function safely(entries)
     return result
   end
   vim.schedule(function()
-    vim.notify("plugin-tools: cannot combine help indexes: " .. tostring(result), vim.log.levels.WARN)
+    require("plugin_tools.context"):warn("cannot combine help indexes: " .. tostring(result))
   end)
 end
 function M.refresh(root)

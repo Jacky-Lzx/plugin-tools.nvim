@@ -3,7 +3,7 @@
 Use Neovim 0.13+ and Git on macOS or Linux. The terminal tests
 drive real Neovim processes through a PTY. The default runner uses the sibling
 `../base-tools.nvim` checkout. Set `BASE_TOOLS_PATH` to another Git checkout
-of base-tools.nvim 0.1.28 or a compatible 0.1.x release.
+of base-tools.nvim 0.1.31 or a compatible 0.1.x release.
 
 ```sh
 nvim -l tests/run.lua
