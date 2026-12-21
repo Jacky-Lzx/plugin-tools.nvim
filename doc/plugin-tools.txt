@@ -265,6 +265,10 @@ or `.` and beginning with a letter or digit. Unknown fields are rejected.
   `file` — true activates on a named ordinary local file, including new files.
       Directories, special buffers, floating previews and URIs are excluded.
       Already loaded files are checked when the manager starts.
+  `idle` — Positive integer milliseconds without keyboard input after
+      VimEnter or late setup. Prewarm one eligible plugin per timer tick.
+      Combine with file=true to activate immediately on earlier file access.
+      Setup and its prerequisites still run synchronously on the main thread.
   `ft` — Literal filetype list triggering initialization once; combines across
       declarations
   `main` — Module passed to `require()` on activation; default activation
@@ -459,7 +463,7 @@ and subsequent buffers; the manager does not replay `FileType`. Keep filetype
 detection and settings needed by native ftplugins available early.
 
 Triggers are alternatives. The first activation retires all subscriptions.
-Event, file, cmd and keys declarations default to on-demand mounting for package owners.
+Event, file, idle, cmd and keys default to on-demand mounting for owners.
 Use mount='startup' to expose modules early. ctx.trigger records kind, buf,
 and the event and match or file path when applicable. Handle the first buffer
 in setup if your plugin normally attaches in the triggering event.
