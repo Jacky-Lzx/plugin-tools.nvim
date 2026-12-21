@@ -3,6 +3,8 @@ local U = require("plugin_tools.util")
 ---@field roots table<string, table>
 ---@field order table[]
 ---@field help_views? table<string, boolean>
+---@field batching? boolean
+---@field pending_help? boolean
 ---@field guard_group? integer
 ---@field manager plugin_tools.Manager
 local Runtime = {}
@@ -87,8 +89,30 @@ function Runtime:_paths()
   if self.help then
     owned[self.help], help_sources[self.help] = true, manager_root
   end
-  result, self.help_views = require("plugin_tools.help_bundle").paths(result, help_sources, owned)
+  if self.batching then
+    -- Individual tag indexes are usable immediately. Combine only the final
+    -- runtime layout, avoiding an expensive throwaway bundle for every mount.
+    self.pending_help, self.help_views = true, nil
+  else
+    result, self.help_views = require("plugin_tools.help_bundle").paths(result, help_sources, owned)
+  end
   U.set_runtime_paths(result)
+end
+
+function Runtime:batch(run)
+  if self.batching then
+    return run()
+  end
+  self.batching = true
+  local ok, err = pcall(run)
+  self.batching = nil
+  if self.pending_help then
+    self.pending_help = nil
+    self:_paths()
+  end
+  if not ok then
+    error(err, 0)
+  end
 end
 
 function Runtime:_mark(root)

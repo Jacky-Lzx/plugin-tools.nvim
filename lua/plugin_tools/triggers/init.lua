@@ -64,7 +64,7 @@ function M.watch(manager, started)
     if not bucket then
       bucket = { entries = {}, count = 0 }
       buckets[key] = bucket
-      function bucket.dispatch(ev)
+      local function dispatch(ev)
         for _, entry in ipairs(bucket.entries) do
           if pending[entry.id] then
             local cause = entry.match(ev)
@@ -72,6 +72,15 @@ function M.watch(manager, started)
               manager:activate(entry.id, cause)
             end
           end
+        end
+      end
+      function bucket.dispatch(ev)
+        if bucket.count > 1 then
+          manager.runtime:batch(function()
+            dispatch(ev)
+          end)
+        else
+          dispatch(ev)
         end
       end
       bucket.autocmd =

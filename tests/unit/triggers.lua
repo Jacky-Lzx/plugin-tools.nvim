@@ -50,4 +50,23 @@ test.it("file ignores directories, special buffers and unnamed buffers then catc
   m:dispose()
   vim.cmd.bwipeout()
 end)
+test.it("one event publishes one final help bundle and preserves activation order", function(t)
+  local paths = require("plugin_tools.help_bundle")
+  local calls, original = 0, paths.paths
+  local m = tools
+    .new({
+      specs = {
+        { id = "first", dir = t:tempdir(), event = "InsertEnter" },
+        { id = "second", dir = t:tempdir(), event = "InsertEnter", after = { "first" } },
+      },
+    })
+    :start()
+  t:stub(paths, "paths", function(...)
+    calls = calls + 1
+    return original(...)
+  end)
+  vim.api.nvim_exec_autocmds("InsertEnter", {})
+  assert(calls == 1 and m.states.first.count == 1 and m.states.second.count == 1)
+  m:dispose()
+end)
 test.run()

@@ -26,6 +26,15 @@ function M.merge(node, value)
 end
 
 function M.register(manager, node, cleanup)
+  local proxies = {}
+  table.insert(cleanup, function()
+    local current = api.nvim_get_commands({})
+    for name, run in pairs(proxies) do
+      if current[name] and current[name].callback == run then
+        api.nvim_del_user_command(name)
+      end
+    end
+  end)
   for name, spec in pairs(node.commands) do
     local function activate()
       manager:activate(node.id, { kind = "command", command = name })
@@ -64,12 +73,7 @@ function M.register(manager, node, cleanup)
       opts.range = true
     end
     api.nvim_create_user_command(name, run, opts)
-    table.insert(cleanup, function()
-      local current = api.nvim_get_commands({})[name]
-      if current and current.callback == run then
-        api.nvim_del_user_command(name)
-      end
-    end)
+    proxies[name] = run
   end
 end
 return M

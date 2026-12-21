@@ -21,17 +21,14 @@ function M.merge(node, entries)
     check(vim.islist(modes) and #modes > 0, node.id .. ": missing modes")
     for _, mode in ipairs(modes) do
       check(type(mode) == "string" and mode:match("^[nxsoict]$"), node.id .. ": invalid key mode")
-      table.insert(
-        node.keys,
-        {
-          lhs = entry[1],
-          callback = entry[2],
-          mode = mode,
-          desc = entry.desc,
-          silent = entry.silent ~= false,
-          nowait = entry.nowait,
-        }
-      )
+      table.insert(node.keys, {
+        lhs = entry[1],
+        callback = entry[2],
+        mode = mode,
+        desc = entry.desc,
+        silent = entry.silent ~= false,
+        nowait = entry.nowait,
+      })
     end
   end
 end
