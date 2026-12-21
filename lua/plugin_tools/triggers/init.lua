@@ -65,11 +65,22 @@ function M.watch(manager)
     end)
   end
 
+  local catchup = {}
   for _, id in ipairs(manager.graph.activation_order) do
     local n, state = manager.graph.nodes[id], manager.states[id]
-    if #n.ft > 0 and state.phase ~= "ready" and state.phase ~= "missing" then
+    if n.triggered and state.phase ~= "ready" and state.phase ~= "missing" then
       pending[id] = {}
-      require("plugin_tools.triggers.filetype").register(n, subscribe)
+      if #n.ft > 0 then
+        local match = require("plugin_tools.triggers.filetype").register(n, subscribe)
+        table.insert(catchup, { id = id, match = match })
+      end
+      if n.file then
+        local match = require("plugin_tools.triggers.file").register(n, subscribe)
+        table.insert(catchup, { id = id, match = match })
+      end
+      if #n.events > 0 then
+        require("plugin_tools.triggers.event").register(n, subscribe)
+      end
     end
   end
   if not next(pending) then
@@ -78,9 +89,16 @@ function M.watch(manager)
   end
   -- setup may run after FileType or in an existing session.
   for _, buf in ipairs(vim.api.nvim_list_bufs()) do
-    local ft = buckets["FileType\0*"]
-    if ft and vim.api.nvim_buf_is_loaded(buf) then
-      ft.dispatch({ buf = buf })
+    if #catchup == 0 or not group then
+      break
+    end
+    if vim.api.nvim_buf_is_loaded(buf) then
+      for _, entry in ipairs(catchup) do
+        local cause = pending[entry.id] and entry.match({ buf = buf })
+        if cause then
+          manager:activate(entry.id, cause)
+        end
+      end
     end
   end
 end

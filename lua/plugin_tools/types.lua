@@ -35,6 +35,7 @@
 
 ---Functions in this context use dot calls, e.g. ctx.use('renderer').
 ---@class plugin_tools.Context
+---@field trigger plugin_tools.Trigger
 ---@field id string Current plugin id.
 ---@field dir string Resolved runtime directory of this plugin/component.
 ---@field opts table Merged options, copied lazily once for this activation.
@@ -67,6 +68,8 @@
 ---@field children? plugin_tools.Spec[] Nested components or independent packages declaring source/dir.
 ---@field dependencies? (string|plugin_tools.Dependency)[] Availability references, without setup ordering.
 ---@field after? string[] Explicit initialization prerequisites.
+---@field file? boolean Activate on a named ordinary file.
+---@field event? string|(string|{event:string,pattern?:string})[]
 ---@field ft? string[] Literal filetypes that trigger activation; requires start = false.
 
 ---@class plugin_tools.OperationOptions
@@ -157,6 +160,10 @@
 ---@field kind string
 ---@field parent? string
 ---@field action? string
+---@field buf? integer
+---@field event? string
+---@field match? string
+---@field path? string
 ---@field filetype? string
 ---@field chain? string[]
 

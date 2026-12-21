@@ -251,6 +251,11 @@ or `.` and beginning with a letter or digit. Unknown fields are rejected.
   `start` — Initialize during startup; defaults true for ordinary roots, false
       for children and deferred/ft nodes
   `mount` — Package owner: `"startup"` (default) or `"on-demand"`
+  `event` — Native event name or list, e.g. {'InsertEnter',
+      {event='User', pattern='ConfigReady'}}. No synthetic event replay.
+  `file` — true activates on a named ordinary local file, including new files.
+      Directories, special buffers, floating previews and URIs are excluded.
+      Already loaded files are checked when the manager starts.
   `ft` — Literal filetype list triggering initialization once; combines across
       declarations
   `main` — Module passed to `require()` on activation; default activation
@@ -443,6 +448,12 @@ future buffers initialize the node once, honoring `after`. An explicit
 `start=true` with `ft` is rejected. The plugin must attach the current buffer
 and subsequent buffers; the manager does not replay `FileType`. Keep filetype
 detection and settings needed by native ftplugins available early.
+
+Triggers are alternatives. The first activation retires all subscriptions.
+New event/file declarations default to on-demand mounting for package owners.
+Use mount='startup' to expose modules early. ctx.trigger records kind, buf,
+and the event and match or file path when applicable. Handle the first buffer
+in setup if your plugin normally attaches in the triggering event.
 
 Late mounts source plugin/ Vim files, then Lua files, followed by
 after/plugin/ Vim and Lua files, before configuration. 'loadplugins' is

@@ -96,6 +96,7 @@ function Manager:_context(n)
   local ctx = {
     id = n.id,
     dir = n.dir,
+    trigger = vim.deepcopy(self.states[n.id].trigger),
     has = function(id)
       U.check(n.dependencies[id] ~= nil, n.id .. ": undeclared dependency " .. id)
       return self:has(id)
@@ -166,6 +167,8 @@ local function trigger(manager, id, cause)
   local reason = cause.kind == "dependency" and ("ctx." .. cause.action .. " from " .. cause.parent)
     or cause.kind == "after" and ("after prerequisite of " .. cause.parent)
     or cause.kind == "filetype" and ("FileType " .. cause.filetype)
+    or cause.kind == "event" and (cause.event .. " " .. (cause.match or ""))
+    or cause.kind == "file" and ("File " .. cause.path)
     or cause.kind
   return cause, reason
 end

@@ -17,12 +17,14 @@ local fields = {
   start = true,
   mount = true,
   ft = true,
+  event = true,
+  file = true,
   main = true,
   opts = true,
   config = true,
   build = true,
 }
-local scalars = { "source", "dir", "dev", "version", "path", "start", "mount", "main", "config", "build" }
+local scalars = { "file", "source", "dir", "dev", "version", "path", "start", "mount", "main", "config", "build" }
 
 local function valid_id(id)
   return type(id) == "string" and id:match("^[%w][%w_.-]*$") and id ~= "." and id ~= ".."
@@ -138,6 +140,7 @@ function M.prepare(specs, opts)
         dependencies = {},
         after = {},
         after_set = {},
+        events = {},
         ft = {},
         ft_set = {},
         parents = {},
@@ -202,6 +205,9 @@ function M.prepare(specs, opts)
       local previous = n.dependencies[target]
       n.dependencies[target] = (previous == nil and optional) or (previous == true and optional) or false
     end
+    if spec.event ~= nil then
+      require("plugin_tools.triggers.event").merge(n, spec.event)
+    end
     for _, ft in ipairs(list(spec.ft or {}, id .. ".ft")) do
       U.check(
         type(ft) == "string" and ft ~= "" and not ft:find("[*,%[%]{}?]"),
@@ -234,7 +240,7 @@ function M.prepare(specs, opts)
     for _, key in ipairs({ "source", "dir", "version", "main", "path" }) do
       U.check(n[key] == nil or (type(n[key]) == "string" and n[key] ~= ""), id .. ": invalid " .. key)
     end
-    for _, key in ipairs({ "dev", "start" }) do
+    for _, key in ipairs({ "dev", "start", "file" }) do
       U.check(n[key] == nil or type(n[key]) == "boolean", id .. ": " .. key .. " must be boolean")
     end
     U.check(n.config == nil or n.config == false or type(n.config) == "function", id .. ": invalid config")
@@ -248,9 +254,15 @@ function M.prepare(specs, opts)
       n.mount == nil or n.mount == "startup" or n.mount == "on-demand",
       id .. ": mount must be 'startup' or 'on-demand'"
     )
-    if n.start == nil then
-      n.start = n.roots and n.mount ~= "on-demand" and #n.ft == 0
+    local lazy = n.file or #n.events > 0
+    n.triggered = lazy or #n.ft > 0
+    if lazy and n.owner == id and not n.mount then
+      n.mount = "on-demand"
     end
+    if n.start == nil then
+      n.start = n.roots and n.mount ~= "on-demand" and not n.triggered
+    end
+    U.check(not n.start or not lazy, id .. ": triggers require start = false")
     U.check(not n.start or #n.ft == 0, id .. ": ft requires start = false")
     if n.owner == id then
       U.check(n.source or n.dir, id .. ": a top-level package needs source or dir")
