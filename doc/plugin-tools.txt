@@ -251,6 +251,11 @@ or `.` and beginning with a letter or digit. Unknown fields are rejected.
   `start` — Initialize during startup; defaults true for ordinary roots, false
       for children and deferred/ft nodes
   `mount` — Package owner: `"startup"` (default) or `"on-demand"`
+  `keys` — Global mappings such as {{'<leader>t', run, mode={'n','x'},
+      desc='Run task'}}. Use a Lua callback and individual modes. The
+      manager owns these mappings until disposal. For external registries
+      use manager:lazy(id, callback, lhs) with optional lhs for diagnostics.
+      The wrapper forwards arguments and return values without key replay.
   `cmd` — Global command name or list. Invocation or completion activates
       the plugin, which must define the real command synchronously. Use
       {{name='Jump',count=true,bar=true}} for counts beyond the last line

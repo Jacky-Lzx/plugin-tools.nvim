@@ -60,6 +60,9 @@ function M.run(manager)
     end
   end)
   if not ok then
+    if manager.clear_keys then
+      manager.clear_keys()
+    end
     if manager.stop_watching then
       manager.stop_watching()
     end

@@ -19,6 +19,9 @@ function M.dispose(manager)
   if manager.unregister then
     manager.unregister()
   end
+  if manager.clear_keys then
+    manager.clear_keys()
+  end
   if manager.stop_watching then
     manager.stop_watching()
   end

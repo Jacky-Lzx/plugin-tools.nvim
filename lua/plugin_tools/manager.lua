@@ -14,6 +14,8 @@ local U = require("plugin_tools.util")
 ---@field dependency_version? string
 ---@field unregister? fun()
 ---@field release_trigger? fun(id: string)
+---@field clear_keys? fun()
+---@field key_cleanup? function[]
 ---@field stop_watching? fun()
 ---@field lockfile string
 ---@field timings plugin_tools.Timings
@@ -167,6 +169,7 @@ local function trigger(manager, id, cause)
   local reason = cause.kind == "dependency" and ("ctx." .. cause.action .. " from " .. cause.parent)
     or cause.kind == "after" and ("after prerequisite of " .. cause.parent)
     or cause.kind == "filetype" and ("FileType " .. cause.filetype)
+    or cause.kind == "key" and ("Key " .. cause.lhs)
     or cause.kind == "command" and (":" .. cause.command)
     or cause.kind == "event" and (cause.event .. " " .. (cause.match or ""))
     or cause.kind == "file" and ("File " .. cause.path)
@@ -243,6 +246,20 @@ function Manager:activate(id, cause)
   end
   state.count = state.count + 1
   return self
+end
+
+---Wrap a callback for an external mapping registry without owning its keys.
+---@param id string
+---@param callback function
+---@param lhs? string
+---@return function
+function Manager:lazy(id, callback, lhs)
+  U.check(self.graph.nodes[id] ~= nil, "unknown plugin " .. tostring(id))
+  U.check(type(callback) == "function", "lazy requires a callback")
+  return function(...)
+    self:activate(id, lhs and { kind = "key", lhs = lhs } or { kind = "callback" })
+    return callback(...)
+  end
 end
 
 ---Activate a plugin and return its declared main module.

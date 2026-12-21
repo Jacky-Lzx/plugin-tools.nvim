@@ -68,6 +68,9 @@ function M.watch(manager)
   local catchup = {}
   for _, id in ipairs(manager.graph.activation_order) do
     local n, state = manager.graph.nodes[id], manager.states[id]
+    if n.triggered and #n.keys > 0 and state.phase ~= "missing" then
+      require("plugin_tools.triggers.key").register(manager, n)
+    end
     if n.triggered and state.phase ~= "ready" and state.phase ~= "missing" then
       pending[id] = {}
       if #n.ft > 0 then

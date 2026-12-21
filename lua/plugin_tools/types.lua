@@ -68,6 +68,7 @@
 ---@field children? plugin_tools.Spec[] Nested components or independent packages declaring source/dir.
 ---@field dependencies? (string|plugin_tools.Dependency)[] Availability references, without setup ordering.
 ---@field after? string[] Explicit initialization prerequisites.
+---@field keys? table[] Global {lhs, callback, mode?, desc?, silent?, nowait?} bindings.
 ---@field cmd? string|(string|{name:string,count?:boolean,bar?:boolean})[]
 ---@field file? boolean Activate on a named ordinary file.
 ---@field event? string|(string|{event:string,pattern?:string})[]
@@ -127,6 +128,7 @@
 ---@field unchanged? boolean
 ---@field build? boolean
 ---@field changes? plugin_tools.Changes
+---@field lhs? string
 ---@field command? string[]
 ---@field exit_code? integer
 ---@field stdout? string
@@ -163,6 +165,7 @@
 ---@field action? string
 ---@field buf? integer
 ---@field event? string
+---@field lhs? string
 ---@field command? string
 ---@field match? string
 ---@field path? string
