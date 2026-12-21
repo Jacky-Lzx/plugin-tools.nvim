@@ -101,7 +101,7 @@ Top-level options such as `root`, `auto_install` and `profile` configure the man
 | `{ id = "id", optional = true }` in `dependencies` | Permit an absent reference; does not select an optional declaration. |
 | `after = { "id" }` | Activate that node before this configuration; does not order runtimepath. |
 | `start = false` | Skip startup configuration; startup-mounted runtime files remain available. |
-| `mount = "on-demand"` | Defer package runtime visibility until mount, activation, use or a matching filetype. |
+| `mount = "on-demand"` | Defer package runtime visibility until mount, activation, use or a matching trigger. |
 | `ft = { "markdown" }` | Initialize once on a matching existing or future buffer; incompatible with `start = true`. |
 | `ctx.has("id")` | Inspect a declared dependency's availability without initialization. |
 | `ctx.mount("id")` | Expose its runtime without running manager configuration. |
@@ -113,9 +113,11 @@ use colon calls. `require()` is not intercepted and does not trigger manager set
 `mounted` means runtime visibility; `ready` means configuration completed. Neither
 implies that every feature backend is running.
 
-Keep first-use commands/events inside the plugin: the manager has no `event`, `cmd`
-or `keys` loading proxy fields. Filetype setup must attach existing matching buffers
-as well as future ones; the manager does not replay `FileType`. Late mounts source
+A host can defer setup with `file`, `event`, `cmd` or `keys`. The first match
+activates the plugin once. Define commands synchronously during activation so
+the host can forward the first invocation or completion. Use `ctx.trigger` for
+the initial event. Attach existing matching buffers as well as future ones.
+The manager never replays `FileType`. Late mounts source
 `plugin/` and `after/plugin/`, but cannot replay all native detection/ftplugin phases.
 Use startup mounting when those phases are required.
 

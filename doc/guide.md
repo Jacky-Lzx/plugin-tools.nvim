@@ -214,8 +214,8 @@ that provider only when needed. Or give the backend a lightweight setup and let
 its public API lazily initialize expensive internals itself.
 
 `mount = "on-demand"` keeps a package off runtimepath until `mount(id)`,
-`activate(id)`, `use(id)` or a declared `ft` matches. It defaults to not starting;
-`start = true` explicitly overrides that default. Same-checkout children share the
+`activate(id)`, `use(id)` or a declared trigger matches. Use `start = true` only
+on nodes without triggers. Same-checkout children share the
 package policy and runtime directory, but retain independent initialization.
 Children with `path` mount their component plus the package root when activated.
 Existing declarations default to `mount = "startup"`.

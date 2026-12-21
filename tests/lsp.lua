@@ -83,13 +83,13 @@ local ok, err = xpcall(function()
   )
   check_completion(
     'require("plugin_tools").setup({ specs = {{ id = "demo", config = function(ctx) ctx.| end }} })',
-    { "opts", "dir", "has", "use", "mount" }
+    { "opts", "dir", "has", "use", "mount", "trigger" }
   )
   check_completion(
     'require("plugin_tools").setup({ specs = {{ id = "demo", build = function(ctx) ctx.| end }} })',
     { "id", "dir", "cancelled" }
   )
-  check_completion('local m = require("plugin_tools").new()\nm:|', { "install", "update", "start", "status" })
+  check_completion('local m = require("plugin_tools").new()\nm:|', { "install", "update", "start", "status", "lazy" })
   check_completion(
     'local m = require("plugin_tools").new()\nm:update({ | })',
     { "plan", "ids", "rebuild", "on_progress" }
@@ -110,7 +110,10 @@ local ok, err = xpcall(function()
     "---@type plugin_tools.BootstrapOptions\nlocal opts = { self = { | } }\nreturn opts",
     { "source", "version" }
   )
-  check_completion("---@type plugin_tools.Spec[]\nlocal specs = {{ | }}\nreturn specs", { "config", "ft", "mount" })
+  check_completion(
+    "---@type plugin_tools.Spec[]\nlocal specs = {{ | }}\nreturn specs",
+    { "config", "ft", "mount", "file", "event", "keys", "cmd" }
+  )
   check_completion('require("plugin_tools").|', { "install", "profile", "setup", "new" })
   check_completion(
     'local result = require("plugin_tools").install():wait()\nif result then result.| end',

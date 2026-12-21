@@ -409,7 +409,7 @@ key paths and `replace` / `clear` assignments. Labels inherit through
 sources. History stores metadata, not extra copies of option values; `opts`
 contains the final merged values.
 
-Ordinary roots default to `start=true`; children, deferred and `ft` nodes
+Ordinary roots default to `start=true`; children and triggered or deferred nodes
 default to `start=false`. `main` names the module whose `setup(opts)` runs on
 activation. `config(ctx)` replaces setup; `config=false` suppresses setup.
 `enabled=false` omits that contribution and its subtree. There is no separate
@@ -434,7 +434,7 @@ selected user spec for the same ID controls source and configuration. Automatic
 dependencies mount at startup and skip manager-driven setup; `ctx.use()` still
 requires a `main` module. Update previews list newly required packages.
 
-`ctx` provides `id`, `dir`, `opts` and dependency-only `has(id)`, `mount(id)`,
+`ctx` provides `id`, `dir`, `opts`, `trigger` and dependency-only `has(id)`, `mount(id)`,
 `activate(id)`, `use(id)` closures. `use()` initializes the target once and
 returns `require(main)`. The plugin decides when to call it. Context functions
 use dot calls; managers use colon calls.
@@ -444,8 +444,8 @@ use dot calls; managers use colon calls.
 loading.
 
 A package owner may set `mount='on-demand'` to keep its runtime off
-runtimepath until `mount(id)`, `activate(id)`, `use(id)`, or a matching `ft`
-triggers it. `activate()` and `use()` also initialize the target once.
+runtimepath until `mount(id)`, `activate(id)`, `use(id)`, or a matching
+activation trigger. `activate()` and `use()` also initialize the target once.
 `mount()` exposes runtime files and sources native plugin scripts without
 calling setup. Same-directory children share mounting but retain separate
 initialization; `path` components mount their owner and component roots.

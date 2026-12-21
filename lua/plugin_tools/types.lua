@@ -59,8 +59,8 @@
 ---@field path? string Relative runtime directory for a component within its parent's checkout.
 ---@field enabled? boolean|fun(): boolean Disable this declaration and its subtree when false.
 ---@field optional? boolean Contribute only when a non-optional declaration selects this id.
----@field start? boolean Configure at startup (default true for roots without ft or on-demand mount).
----@field mount? plugin_tools.Mount Runtime mounting policy (default 'startup').
+---@field start? boolean Configure at startup (default true for roots without triggers or on-demand mount).
+---@field mount? plugin_tools.Mount Defaults to on-demand for file/event/cmd/keys owners, startup otherwise.
 ---@field main? string Lua module; its setup(opts) is called unless config overrides it.
 ---@field opts? table Plugin-specific options; dictionaries merge, lists and empty tables replace.
 ---@field config? false|fun(ctx: plugin_tools.Context) Custom initialization, or false to suppress setup.
