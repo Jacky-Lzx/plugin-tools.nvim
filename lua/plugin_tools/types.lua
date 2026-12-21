@@ -68,6 +68,7 @@
 ---@field children? plugin_tools.Spec[] Nested components or independent packages declaring source/dir.
 ---@field dependencies? (string|plugin_tools.Dependency)[] Availability references, without setup ordering.
 ---@field after? string[] Explicit initialization prerequisites.
+---@field cmd? string|(string|{name:string,count?:boolean,bar?:boolean})[]
 ---@field file? boolean Activate on a named ordinary file.
 ---@field event? string|(string|{event:string,pattern?:string})[]
 ---@field ft? string[] Literal filetypes that trigger activation; requires start = false.
@@ -162,6 +163,7 @@
 ---@field action? string
 ---@field buf? integer
 ---@field event? string
+---@field command? string
 ---@field match? string
 ---@field path? string
 ---@field filetype? string

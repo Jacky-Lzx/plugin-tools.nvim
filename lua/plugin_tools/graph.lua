@@ -17,6 +17,7 @@ local fields = {
   start = true,
   mount = true,
   ft = true,
+  cmd = true,
   event = true,
   file = true,
   main = true,
@@ -140,6 +141,7 @@ function M.prepare(specs, opts)
         dependencies = {},
         after = {},
         after_set = {},
+        commands = {},
         events = {},
         ft = {},
         ft_set = {},
@@ -205,6 +207,9 @@ function M.prepare(specs, opts)
       local previous = n.dependencies[target]
       n.dependencies[target] = (previous == nil and optional) or (previous == true and optional) or false
     end
+    if spec.cmd ~= nil then
+      require("plugin_tools.triggers.command").merge(n, spec.cmd)
+    end
     if spec.event ~= nil then
       require("plugin_tools.triggers.event").merge(n, spec.event)
     end
@@ -254,7 +259,7 @@ function M.prepare(specs, opts)
       n.mount == nil or n.mount == "startup" or n.mount == "on-demand",
       id .. ": mount must be 'startup' or 'on-demand'"
     )
-    local lazy = n.file or #n.events > 0
+    local lazy = next(n.commands) ~= nil or n.file or #n.events > 0
     n.triggered = lazy or #n.ft > 0
     if lazy and n.owner == id and not n.mount then
       n.mount = "on-demand"

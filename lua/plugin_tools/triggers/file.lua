@@ -10,7 +10,8 @@ local function match(ev)
   end
   local wins = vim.fn.win_findbuf(buf)
   if
-    #wins > 0 and not vim.iter(wins):any(function(win)
+    #wins > 0
+    and not vim.iter(wins):any(function(win)
       return vim.api.nvim_win_get_config(win).relative == ""
     end)
   then

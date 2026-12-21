@@ -78,6 +78,9 @@ function M.watch(manager)
         local match = require("plugin_tools.triggers.file").register(n, subscribe)
         table.insert(catchup, { id = id, match = match })
       end
+      if next(n.commands) ~= nil then
+        require("plugin_tools.triggers.command").register(manager, n, pending[id])
+      end
       if #n.events > 0 then
         require("plugin_tools.triggers.event").register(n, subscribe)
       end

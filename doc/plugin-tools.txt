@@ -251,6 +251,10 @@ or `.` and beginning with a letter or digit. Unknown fields are rejected.
   `start` — Initialize during startup; defaults true for ordinary roots, false
       for children and deferred/ft nodes
   `mount` — Package owner: `"startup"` (default) or `"on-demand"`
+  `cmd` — Global command name or list. Invocation or completion activates
+      the plugin, which must define the real command synchronously. Use
+      {{name='Jump',count=true,bar=true}} for counts beyond the last line
+      or command separators. Existing commands are never replaced.
   `event` — Native event name or list, e.g. {'InsertEnter',
       {event='User', pattern='ConfigReady'}}. No synthetic event replay.
   `file` — true activates on a named ordinary local file, including new files.

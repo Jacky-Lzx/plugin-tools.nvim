@@ -167,6 +167,7 @@ local function trigger(manager, id, cause)
   local reason = cause.kind == "dependency" and ("ctx." .. cause.action .. " from " .. cause.parent)
     or cause.kind == "after" and ("after prerequisite of " .. cause.parent)
     or cause.kind == "filetype" and ("FileType " .. cause.filetype)
+    or cause.kind == "command" and (":" .. cause.command)
     or cause.kind == "event" and (cause.event .. " " .. (cause.match or ""))
     or cause.kind == "file" and ("File " .. cause.path)
     or cause.kind
