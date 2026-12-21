@@ -69,4 +69,50 @@ test.it("one event publishes one final help bundle and preserves activation orde
   assert(calls == 1 and m.states.first.count == 1 and m.states.second.count == 1)
   m:dispose()
 end)
+test.it("idle yields between activations, respects earlier triggers and stops on disposal", function(t)
+  local yielded = false
+  local m = tools
+    .new({
+      specs = {
+        { id = "early", dir = t:tempdir(), idle = 10, event = "InsertEnter" },
+        {
+          id = "one",
+          dir = t:tempdir(),
+          idle = 10,
+          config = function()
+            vim.schedule(function()
+              yielded = true
+            end)
+          end,
+        },
+        {
+          id = "two",
+          dir = t:tempdir(),
+          idle = 10,
+          after = { "one" },
+          config = function()
+            assert(yielded)
+          end,
+        },
+        { id = "later", dir = t:tempdir(), idle = 100 },
+      },
+    })
+    :start()
+  assert(m.states.one.waiting == "Idle 10ms")
+  vim.api.nvim_exec_autocmds("InsertEnter", {})
+  if vim.v.vim_did_enter == 0 then
+    vim.api.nvim_exec_autocmds("VimEnter", {})
+  end
+  assert(vim.wait(500, function()
+    return m.states.two.phase == "ready"
+  end))
+  assert(m.states.early.trigger.kind == "event" and m.states.early.count == 1)
+  assert(m.states.one.trigger.kind == "idle")
+  m:dispose()
+  vim.wait(120)
+  assert(m.states.later.phase == "registered")
+  for _, value in ipairs({ 0, -1, 1.5, true }) do
+    assert(not pcall(tools.new, { specs = { { id = "bad", dir = t:tempdir(), idle = value } } }))
+  end
+end)
 test.run()

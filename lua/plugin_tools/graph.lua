@@ -21,12 +21,14 @@ local fields = {
   cmd = true,
   event = true,
   file = true,
+  idle = true,
   main = true,
   opts = true,
   config = true,
   build = true,
 }
-local scalars = { "file", "source", "dir", "dev", "version", "path", "start", "mount", "main", "config", "build" }
+local scalars =
+  { "idle", "file", "source", "dir", "dev", "version", "path", "start", "mount", "main", "config", "build" }
 
 local function valid_id(id)
   return type(id) == "string" and id:match("^[%w][%w_.-]*$") and id ~= "." and id ~= ".."
@@ -264,7 +266,11 @@ function M.prepare(specs, opts)
       n.mount == nil or n.mount == "startup" or n.mount == "on-demand",
       id .. ": mount must be 'startup' or 'on-demand'"
     )
-    local lazy = #n.keys > 0 or next(n.commands) ~= nil or n.file or #n.events > 0
+    U.check(
+      n.idle == nil or (type(n.idle) == "number" and n.idle > 0 and n.idle <= 2147483647 and n.idle % 1 == 0),
+      id .. ": idle must be a positive integer in milliseconds"
+    )
+    local lazy = n.idle ~= nil or #n.keys > 0 or next(n.commands) ~= nil or n.file or #n.events > 0
     n.triggered = lazy or #n.ft > 0
     if lazy and n.owner == id and not n.mount then
       n.mount = "on-demand"

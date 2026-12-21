@@ -266,6 +266,13 @@ Command completion can also trigger activation. For global mappings use
 `manager:lazy("preview", preview, "<leader>p")` to your mapping library.
 The latter needs a deferred declaration such as `mount = "on-demand"`.
 
+Set `idle = 50` to prewarm a plugin after 50 ms without keyboard input
+following VimEnter (or manager startup in an existing session). Combine with
+`file = true` to load immediately if a file opens first. Idle work runs on
+the main thread, one eligible plugin per timer tick in activation order.
+Synchronous prerequisites still run with their dependent. Omit this option
+for plugins that should stay cold until explicitly needed.
+
 These triggers default to on-demand mounting on their package owner. Use
 `mount = "startup"` for early runtime access. Existing `ft` declarations retain
 their original mounting policy. The first trigger wins, including explicit

@@ -70,6 +70,7 @@
 ---@field after? string[] Explicit initialization prerequisites.
 ---@field keys? table[] Global {lhs, callback, mode?, desc?, silent?, nowait?} bindings.
 ---@field cmd? string|(string|{name:string,count?:boolean,bar?:boolean})[]
+---@field idle? integer Minimum idle time after VimEnter in milliseconds.
 ---@field file? boolean Activate on a named ordinary file.
 ---@field event? string|(string|{event:string,pattern?:string})[]
 ---@field ft? string[] Literal filetypes that trigger activation; requires start = false.

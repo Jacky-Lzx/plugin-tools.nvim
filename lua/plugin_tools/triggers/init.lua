@@ -5,6 +5,9 @@ local sequence = 0
 -- explicit activation, prerequisites and dependencies.
 local function describe(n)
   local labels = {}
+  if n.idle then
+    table.insert(labels, "Idle " .. n.idle .. "ms")
+  end
   if n.file then
     table.insert(labels, "File")
   end
@@ -97,7 +100,7 @@ function M.watch(manager, started)
     end)
   end
 
-  local catchup = {}
+  local catchup, idle = {}, {}
   for _, id in ipairs(manager.graph.activation_order) do
     local n, state = manager.graph.nodes[id], manager.states[id]
     if n.triggered and #n.keys > 0 and state.phase ~= "missing" then
@@ -106,6 +109,9 @@ function M.watch(manager, started)
     if n.triggered and state.phase ~= "ready" and state.phase ~= "missing" then
       pending[id] = {}
       state.waiting = describe(n)
+      if n.idle then
+        table.insert(idle, id)
+      end
       if #n.ft > 0 then
         local match = require("plugin_tools.triggers.filetype").register(n, subscribe)
         table.insert(catchup, { id = id, match = match })
@@ -121,6 +127,9 @@ function M.watch(manager, started)
         require("plugin_tools.triggers.event").register(n, subscribe)
       end
     end
+  end
+  if #idle > 0 then
+    require("plugin_tools.triggers.idle").watch(manager, group, pending, idle)
   end
   if manager.timings.enabled then
     manager.timings.trigger_ms = (vim.uv.hrtime() - started) / 1e6
