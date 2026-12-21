@@ -1,7 +1,7 @@
 local U = require("plugin_tools.util")
 local M = {}
 
--- Coordinate readiness, mount, activation and filetype triggers in that order.
+-- Coordinate readiness, mount, activation and triggers in that order.
 function M.run(manager)
   local Runtime = require("plugin_tools.runtime")
   local runtime = Runtime.new(manager)
@@ -54,12 +54,15 @@ function M.run(manager)
   local ok, err = pcall(function()
     for _, id in ipairs(manager.graph.order) do
       if #manager.graph.nodes[id].ft > 0 then
-        require("plugin_tools.lifecycle").watch(manager)
+        require("plugin_tools.triggers").watch(manager)
         return
       end
     end
   end)
   if not ok then
+    if manager.stop_watching then
+      manager.stop_watching()
+    end
     manager.start_error = err
     U.fail(err)
   end

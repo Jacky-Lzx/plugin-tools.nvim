@@ -13,6 +13,7 @@ local U = require("plugin_tools.util")
 ---@field disposed? boolean
 ---@field dependency_version? string
 ---@field unregister? fun()
+---@field release_trigger? fun(id: string)
 ---@field stop_watching? fun()
 ---@field lockfile string
 ---@field timings plugin_tools.Timings
@@ -210,6 +211,9 @@ function Manager:activate(id, cause)
   state.phase, self.stack[#self.stack + 1] = "initializing", id
   local frame = self._profile and self._profile:begin("config", id)
   local ok, err = xpcall(function()
+    if self.release_trigger then
+      self.release_trigger(id)
+    end
     for _, before in ipairs(n.after) do
       self:activate(before, { kind = "after", parent = id })
     end
