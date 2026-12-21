@@ -1,13 +1,14 @@
+local check = require("plugin_tools.util").check
 local M = {}
 function M.merge(node, entries)
-  assert(type(entries) == "table" and vim.islist(entries) and #entries > 0, node.id .. ": expected keys list")
+  check(type(entries) == "table" and vim.islist(entries) and #entries > 0, node.id .. ": expected keys list")
   for _, entry in ipairs(entries) do
-    assert(
+    check(
       type(entry) == "table" and type(entry[1]) == "string" and entry[1] ~= "" and type(entry[2]) == "function",
       node.id .. ": keys require lhs and callback"
     )
     for k, v in pairs(entry) do
-      assert(
+      check(
         k == 1
           or k == 2
           or k == "mode"
@@ -17,12 +18,19 @@ function M.merge(node, entries)
       )
     end
     local modes = type(entry.mode) == "table" and entry.mode or { entry.mode or "n" }
-    assert(vim.islist(modes) and #modes > 0, node.id .. ": missing modes")
+    check(vim.islist(modes) and #modes > 0, node.id .. ": missing modes")
     for _, mode in ipairs(modes) do
-      assert(type(mode) == "string" and mode:match("^[nxsoict]$"), node.id .. ": invalid key mode")
+      check(type(mode) == "string" and mode:match("^[nxsoict]$"), node.id .. ": invalid key mode")
       table.insert(
         node.keys,
-        { lhs = entry[1], callback = entry[2], mode = mode, desc = entry.desc, silent = entry.silent ~= false, nowait = entry.nowait }
+        {
+          lhs = entry[1],
+          callback = entry[2],
+          mode = mode,
+          desc = entry.desc,
+          silent = entry.silent ~= false,
+          nowait = entry.nowait,
+        }
       )
     end
   end

@@ -177,6 +177,7 @@
 ---@field count? integer Successful initialization count; absent for inactive declarations.
 ---@field mounted? boolean
 ---@field error? string
+---@field waiting? string Pending activation conditions.
 ---@field reason? string
 ---@field mount_reason? string
 ---@field mount_trigger? plugin_tools.Trigger
@@ -233,6 +234,7 @@
 ---@field mount_ms? number
 ---@field config_ms? number
 ---@field native_ms? number
+---@field trigger_ms? number Trigger registration excluding existing buffer activation.
 ---@field other_ms? number
 ---@field total_ms? number
 ---@field incomplete_sources? integer

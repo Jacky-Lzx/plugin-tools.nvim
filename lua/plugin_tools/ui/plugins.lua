@@ -57,11 +57,13 @@ function M.render(b, view, items, task)
     c.name = math.max(1, available)
   else
     local timed = view.manager.timings.enabled and b.inner >= 52
-    c = columns(b.inner - (timed and 12 or 0), maximum, task ~= nil and task.total > 0)
+    local triggers = b.inner >= 112
+    c = columns(b.inner - (timed and 12 or 0) - (triggers and 24 or 0), maximum, task ~= nil and task.total > 0)
+    c.trigger = triggers and 22 or nil
     c.startup = timed and 10 or nil
   end
   local header = { { pad("    PLUGIN", c.name), "PluginToolsHeader" } }
-  local column_order = { "state", "startup", "init", "scripts", "later", "source", "operation", "path" }
+  local column_order = { "state", "startup", "init", "scripts", "later", "trigger", "source", "operation", "path" }
   for _, key in ipairs(column_order) do
     if c[key] then
       header[#header + 1] = { "  " }
@@ -75,7 +77,8 @@ function M.render(b, view, items, task)
     local selected = view.selected[item.id]
     local prefix = (selected and "●" or "○") .. " " .. (view.expanded[item.id] and "▾" or "▸") .. " "
     prefix = prefix .. entry.branch
-    local state = not c.operation and task and not task.done and progress and progress.phase or item.state.phase
+    local state = not c.operation and task and not task.done and progress and progress.phase
+      or (item.state.waiting and "waiting" or item.state.phase)
     local parts = {
       { Text.fit(prefix, c.name), selected and "PluginToolsSelected" or "PluginToolsMuted" },
       { pad(item.id, math.max(0, c.name - width(prefix))), selected and "PluginToolsSelected" or "PluginToolsName" },
@@ -96,6 +99,13 @@ function M.render(b, view, items, task)
         parts[#parts + 1] =
           { pad(milliseconds(value), c[column[1]]), value and "PluginToolsTiming" or "PluginToolsMuted" }
       end
+    end
+    if c.trigger then
+      parts[#parts + 1] = { "  " }
+      parts[#parts + 1] = {
+        pad(item.state.waiting or item.state.reason or item.state.mount_reason or "—", c.trigger),
+        "PluginToolsMuted",
+      }
     end
     if c.source then
       parts[#parts + 1] = { "  " }

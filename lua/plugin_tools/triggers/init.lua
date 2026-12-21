@@ -3,7 +3,29 @@ local sequence = 0
 
 -- All paths into Manager:activate retire the same subscriptions, including
 -- explicit activation, prerequisites and dependencies.
-function M.watch(manager)
+local function describe(n)
+  local labels = {}
+  if n.file then
+    table.insert(labels, "File")
+  end
+  if #n.ft > 0 then
+    table.insert(labels, "FileType " .. table.concat(n.ft, ","))
+  end
+  for _, spec in ipairs(n.events) do
+    table.insert(labels, spec.event .. (spec.pattern == "*" and "" or " " .. spec.pattern))
+  end
+  local names = vim.tbl_keys(n.commands)
+  table.sort(names)
+  for _, name in ipairs(names) do
+    table.insert(labels, ":" .. name)
+  end
+  for _, key in ipairs(n.keys) do
+    table.insert(labels, key.mode .. " " .. key.lhs)
+  end
+  return table.concat(labels, " / ")
+end
+
+function M.watch(manager, started)
   sequence = sequence + 1
   local group = vim.api.nvim_create_augroup("PluginToolsTriggers" .. sequence, { clear = true })
   local pending, buckets = {}, {}
@@ -20,6 +42,7 @@ function M.watch(manager)
       return
     end
     pending[id] = nil
+    manager.states[id].waiting = nil
     for _, fn in ipairs(cleanup) do
       fn()
     end
@@ -73,6 +96,7 @@ function M.watch(manager)
     end
     if n.triggered and state.phase ~= "ready" and state.phase ~= "missing" then
       pending[id] = {}
+      state.waiting = describe(n)
       if #n.ft > 0 then
         local match = require("plugin_tools.triggers.filetype").register(n, subscribe)
         table.insert(catchup, { id = id, match = match })
@@ -88,6 +112,9 @@ function M.watch(manager)
         require("plugin_tools.triggers.event").register(n, subscribe)
       end
     end
+  end
+  if manager.timings.enabled then
+    manager.timings.trigger_ms = (vim.uv.hrtime() - started) / 1e6
   end
   if not next(pending) then
     stop()

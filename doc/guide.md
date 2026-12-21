@@ -256,6 +256,26 @@ Managed roots are inserted before the built-in runtime, preserving preceding
 configuration directories. Managed `after/` directories precede existing
 configuration `after/` directories so user overrides still apply last.
 
+## Activation triggers
+
+Use `file = true` for the first listed ordinary local file, `event = "InsertEnter"`
+for an editor event, or `event = { { event = "User", pattern = "Ready" } }`.
+Use `cmd = "MyPreview"` for a global command defined synchronously on activation.
+Command completion can also trigger activation. For global mappings use
+`keys = { { "<leader>p", preview, desc = "Preview" } }` or pass
+`manager:lazy("preview", preview, "<leader>p")` to your mapping library.
+The latter needs a deferred declaration such as `mount = "on-demand"`.
+
+These triggers default to on-demand mounting on their package owner. Use
+`mount = "startup"` for early runtime access. Existing `ft` declarations retain
+their original mounting policy. The first trigger wins, including explicit
+activation or an `after` prerequisite. Read `ctx.trigger` in configuration.
+Handle existing buffers during setup since native events are never replayed.
+
+Status shows pending conditions in expanded details and the wide trigger
+column. After activation it shows the actual cause. Profile separates trigger
+registration from activation of existing buffers.
+
 ## Entry-point ownership
 
 Plugins own their commands, public APIs, and feature-specific events. Keep their

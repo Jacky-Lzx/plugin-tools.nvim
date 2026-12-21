@@ -89,6 +89,7 @@ function M.startup(b, view, t)
   local stages = {
     { "Resolve declarations", t.resolve_ms },
     { "Mount runtimepath", t.mount_ms },
+    { "Trigger registration", t.trigger_ms or 0 },
     { "Plugin initialization", t.config_ms },
     { "Native sourced scripts", t.native_ms },
     { "Other startup work", t.other_ms },

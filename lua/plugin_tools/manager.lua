@@ -310,7 +310,12 @@ function Manager:profile()
     timings.total_ms = timings.resolve_ms + (vim.uv.hrtime() - self._start_at) / 1e6
     timings.other_ms = math.max(
       0,
-      timings.total_ms - timings.resolve_ms - (timings.mount_ms or 0) - timings.config_ms - timings.native_ms
+      timings.total_ms
+        - timings.resolve_ms
+        - (timings.mount_ms or 0)
+        - (timings.trigger_ms or 0)
+        - timings.config_ms
+        - timings.native_ms
     )
   end
   return { timings = timings, plugins = self:status() }

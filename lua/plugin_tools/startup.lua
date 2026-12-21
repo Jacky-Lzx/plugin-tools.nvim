@@ -54,7 +54,8 @@ function M.run(manager)
   local ok, err = pcall(function()
     for _, id in ipairs(manager.graph.order) do
       if manager.graph.nodes[id].triggered then
-        require("plugin_tools.triggers").watch(manager)
+        local started = vim.uv.hrtime()
+        require("plugin_tools.triggers").watch(manager, started)
         return
       end
     end

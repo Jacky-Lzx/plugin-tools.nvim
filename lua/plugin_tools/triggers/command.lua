@@ -1,25 +1,26 @@
+local check = require("plugin_tools.util").check
 local M = {}
 local api = vim.api
 function M.merge(node, value)
   local commands = type(value) == "string" and { value } or value
-  assert(
+  check(
     type(commands) == "table" and vim.islist(commands) and #commands > 0,
     node.id .. ": expected command name or list"
   )
   for _, item in ipairs(commands) do
     local spec = type(item) == "string" and { name = item } or item
-    assert(
+    check(
       type(spec) == "table" and type(spec.name) == "string" and spec.name:match("^[A-Z]%w*$"),
       node.id .. ": invalid command"
     )
     for k, v in pairs(spec) do
-      assert(
+      check(
         k == "name" or (k == "count" or k == "bar") and type(v) == "boolean",
         node.id .. ": invalid command option " .. k
       )
     end
     local old = node.commands[spec.name]
-    assert(not old or vim.deep_equal(old, spec), node.id .. ": conflicting command " .. spec.name)
+    check(not old or vim.deep_equal(old, spec), node.id .. ": conflicting command " .. spec.name)
     node.commands[spec.name] = vim.deepcopy(spec)
   end
 end

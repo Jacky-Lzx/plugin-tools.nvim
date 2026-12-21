@@ -71,7 +71,8 @@ function Profile:finish(reason)
   local t = self.manager.timings
   t.complete, t.boundary = true, reason
   t.total_ms = t.resolve_ms + (vim.uv.hrtime() - self.manager._start_at) / 1e6
-  t.other_ms = math.max(0, t.total_ms - t.resolve_ms - (t.mount_ms or 0) - t.config_ms - t.native_ms)
+  t.other_ms =
+    math.max(0, t.total_ms - t.resolve_ms - (t.mount_ms or 0) - (t.trigger_ms or 0) - t.config_ms - t.native_ms)
   t.incomplete_sources = (t.incomplete_sources or 0) + #self.stack
   self.stack, self.recording = {}, false
   if self.group then

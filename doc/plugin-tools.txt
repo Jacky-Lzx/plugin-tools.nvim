@@ -82,7 +82,7 @@ manager `start()` is idempotent. The singleton manager accepts setup once; use
 
 Call `require("plugin_tools").dispose()` to release the default manager or
 `manager:dispose()` for an isolated instance. This removes owned commands,
-filetype and profiling handlers, native script guards and the panel. Repeated
+trigger and profiling handlers, native script guards and the panel. Repeated
 disposal returns true. During startup, activation or a package operation it
 returns `nil, err`. Wait for completion and try again. After disposal, setup
 can create a fresh manager. Third-party scripts and mounted runtime paths
@@ -459,7 +459,7 @@ and subsequent buffers; the manager does not replay `FileType`. Keep filetype
 detection and settings needed by native ftplugins available early.
 
 Triggers are alternatives. The first activation retires all subscriptions.
-New event/file declarations default to on-demand mounting for package owners.
+Event, file, cmd and keys declarations default to on-demand mounting for package owners.
 Use mount='startup' to expose modules early. ctx.trigger records kind, buf,
 and the event and match or file path when applicable. Handle the first buffer
 in setup if your plugin normally attaches in the triggering event.

@@ -39,6 +39,9 @@ function M.render(b, view, item, progress)
   if #info.ft > 0 then
     b:detail("Filetypes", table.concat(info.ft, ", "))
   end
+  if state.waiting then
+    b:detail("Waiting for", state.waiting)
+  end
   if state.reason or state.mount_reason then
     b:detail("Trigger", state.reason or state.mount_reason)
   end
