@@ -183,7 +183,7 @@ H.case("warm bootstrap uses no Git or lockfile reads and preserves lazy modules"
     [[
     assert(seed == nil)
     assert(package.loaded['plugin_tools.operations'] == nil)
-    assert(package.loaded['plugin_tools.session'] == nil)
+    assert(package.loaded['plugin_tools.operations.session'] == nil)
     assert(package.loaded['plugin_tools.ui'] == nil)
   ]],
     [[

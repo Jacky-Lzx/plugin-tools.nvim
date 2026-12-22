@@ -161,8 +161,4 @@ function T:rollback()
   return errors
 end
 
-function T.recover(manager, opts, git, task)
-  return require("plugin_tools.operations.recovery").run(manager, opts, git, task)
-end
-
 return T

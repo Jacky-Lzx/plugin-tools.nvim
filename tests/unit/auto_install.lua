@@ -17,7 +17,7 @@ H.case("ready default startup does not load operations, run Git or read locks", 
   H.eq(manager.options.auto_install, true)
   H.eq(manager.last_operation, nil)
   H.eq(package.loaded["plugin_tools.operations"], nil)
-  H.eq(package.loaded["plugin_tools.task"], nil)
+  H.eq(package.loaded["plugin_tools.operations.task"], nil)
   system_stub:restore()
   open_stub:restore()
   vim.o.runtimepath = original_rtp

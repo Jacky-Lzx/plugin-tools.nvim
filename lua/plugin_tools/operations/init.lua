@@ -29,7 +29,7 @@ function M.run(manager, action, opts)
     "concurrency must be a positive integer"
   )
   U.check(type(timeout) == "number" and timeout > 0, "timeout must be a positive number")
-  local task = require("plugin_tools.task").new(action, opts)
+  local task = require("plugin_tools.operations.task").new(action, opts)
   manager.last_operation = task
   manager.operation = task
   local co
@@ -71,10 +71,10 @@ function M.run(manager, action, opts)
       U.check(not opts.ids, "recover does not accept ids")
       if opts.dry_run == false then
         for _, package in pairs(manager.graph.packages) do
-          require("plugin_tools.session").preserve(package)
+          require("plugin_tools.operations.session").preserve(package)
         end
       end
-      return require("plugin_tools.transaction").recover(manager, opts, git, task)
+      return require("plugin_tools.operations.recovery").run(manager, opts, git, task)
     end
     local acquired, err = uv.fs_mkdir(lockdir, 448)
     U.check(acquired, "operation lock unavailable at " .. lockdir .. ": " .. tostring(err))
@@ -87,7 +87,7 @@ function M.run(manager, action, opts)
       checkout_graph = Graph.compose(base, Manifests.discover(base, Manifests.inspect_checkouts))
     end
     local lock, packages = lock_data(manager), selected(checkout_graph, selection)
-    transaction = require("plugin_tools.transaction").begin(manager, action, lock, staging, swaps)
+    transaction = require("plugin_tools.operations.transaction").begin(manager, action, lock, staging, swaps)
     runner.transaction = transaction
     if action == "clean" then
       U.check(not opts.ids, "clean operates on the complete graph; ids are not supported")
@@ -198,7 +198,7 @@ function M.run(manager, action, opts)
       -- until the lockfile's atomic replacement succeeds.
       for _, result in ipairs(results) do
         if not result.unchanged then
-          require("plugin_tools.session").preserve(result.package)
+          require("plugin_tools.operations.session").preserve(result.package)
         end
       end
       for _, result in ipairs(results) do

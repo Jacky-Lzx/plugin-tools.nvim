@@ -81,7 +81,7 @@ local function inspect(path, swap, commit, git, transaction)
 end
 
 function M.run(manager, opts, git, task)
-  local T = require("plugin_tools.transaction")
+  local T = require("plugin_tools.operations.transaction")
   local lockdir = manager.graph.root .. "/.operation-lock"
   if not directory(lockdir) then
     return { action = "recover", packages = {}, dry_run = opts.dry_run ~= false, steps = {} }
