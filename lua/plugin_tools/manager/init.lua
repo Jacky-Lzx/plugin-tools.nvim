@@ -76,52 +76,7 @@ end
 ---@param id string
 ---@return boolean
 function Manager:has(id)
-  local state = self.states[id]
-  return state ~= nil and state.phase ~= "missing"
-end
-
-local context_options = setmetatable({}, { __mode = "k" })
-local context_meta = {
-  __index = function(ctx, key)
-    if key == "opts" then
-      local options = vim.deepcopy(context_options[ctx])
-      context_options[ctx] = nil
-      rawset(ctx, key, options)
-      return options
-    end
-  end,
-}
-
----@private
----@return plugin_tools.Context
-function Manager:_context(n)
-  local ctx = {
-    id = n.id,
-    dir = n.dir,
-    trigger = vim.deepcopy(self.states[n.id].trigger),
-    has = function(id)
-      U.check(n.dependencies[id] ~= nil, n.id .. ": undeclared dependency " .. id)
-      return self:has(id)
-    end,
-    use = function(id)
-      U.check(n.dependencies[id] ~= nil, n.id .. ": undeclared dependency " .. id)
-      return self:use(id, { kind = "dependency", parent = n.id, action = "use" })
-    end,
-    mount = function(id)
-      U.check(n.dependencies[id] ~= nil, n.id .. ": undeclared dependency " .. id)
-      return self:mount(id, { kind = "dependency", parent = n.id, action = "mount" })
-    end,
-    activate = function(id)
-      U.check(n.dependencies[id] ~= nil, n.id .. ": undeclared dependency " .. id)
-      return self:activate(id, { kind = "dependency", parent = n.id, action = "activate" })
-    end,
-  }
-  if not next(n.opts) then
-    ctx.opts = {}
-    return ctx
-  end
-  context_options[ctx] = n.opts
-  return setmetatable(ctx, context_meta)
+  return require("plugin_tools.manager.status").has(self, id)
 end
 
 ---Check/install missing packages, mount runtimes and activate startup declarations once.
@@ -160,44 +115,12 @@ function Manager:start()
   return self
 end
 
-local function trigger(manager, id, cause)
-  cause = vim.deepcopy(cause or { kind = "explicit" })
-  local parent = cause.parent and manager.states[cause.parent]
-  local previous = parent and parent.trigger
-  cause.chain = vim.deepcopy(previous and previous.chain or (cause.parent and { cause.parent } or {}))
-  cause.chain[#cause.chain + 1] = id
-  local reason = cause.kind == "dependency" and ("ctx." .. cause.action .. " from " .. cause.parent)
-    or cause.kind == "after" and ("after prerequisite of " .. cause.parent)
-    or cause.kind == "filetype" and ("FileType " .. cause.filetype)
-    or cause.kind == "key" and ("Key " .. cause.lhs)
-    or cause.kind == "command" and (":" .. cause.command)
-    or cause.kind == "event" and (cause.event .. " " .. (cause.match or ""))
-    or cause.kind == "file" and ("File " .. cause.path)
-    or cause.kind
-  return cause, reason
-end
-
 ---Mount a runtime and its native scripts without calling plugin setup.
 ---@param id string
 ---@param cause? plugin_tools.Trigger
 ---@return plugin_tools.Manager
 function Manager:mount(id, cause)
-  U.check(self.started, "call start() before mounting")
-  local runtime = assert(self.runtime)
-  local ok, err = pcall(runtime.mount, runtime, id)
-  if not ok then
-    local state = self.states[id]
-    if state and state.phase ~= "missing" then
-      state.phase, state.error = "failed", err
-    end
-    error(err, 0)
-  end
-  local state = self.states[id]
-  if not state.mount_trigger then
-    state.mount_trigger, state.mount_reason = trigger(self, id, cause or state.trigger)
-    state.mount_reason = cause and state.mount_reason or state.reason or "explicit mount"
-  end
-  return self
+  return require("plugin_tools.manager.activation").mount(self, id, cause)
 end
 
 ---Initialize a declared plugin once, after its explicit prerequisites.
@@ -205,47 +128,7 @@ end
 ---@param cause? plugin_tools.Trigger
 ---@return plugin_tools.Manager
 function Manager:activate(id, cause)
-  U.check(self.started, "call start() before activation")
-  local n, state = self.graph.nodes[id], self.states[id]
-  U.check(n, "unknown plugin " .. tostring(id))
-  if state.phase == "ready" then
-    return self
-  end
-  U.check(state.phase ~= "missing", id .. ": plugin directory is missing")
-  U.check(state.phase ~= "initializing", "activation cycle: " .. table.concat(self.stack, " -> ") .. " -> " .. id)
-  U.check(state.phase ~= "failed", id .. ": previous initialization failed: " .. tostring(state.error))
-  state.trigger, state.reason = trigger(self, id, cause)
-  state.phase, self.stack[#self.stack + 1] = "initializing", id
-  local frame = self._profile and self._profile:begin("config", id)
-  local ok, err = xpcall(function()
-    if self.release_trigger then
-      self.release_trigger(id)
-    end
-    for _, before in ipairs(n.after) do
-      self:activate(before, { kind = "after", parent = id })
-    end
-    self:mount(id)
-    if n.config then
-      n.config(self:_context(n))
-    elseif n.config ~= false and n.main then
-      local module = require(n.main)
-      U.check(
-        type(module) == "table" and type(module.setup) == "function",
-        id .. ": main has no setup(); supply config or config=false"
-      )
-      module.setup(vim.deepcopy(n.opts))
-    end
-  end, debug.traceback)
-  self.stack[#self.stack] = nil
-  if frame then
-    self._profile:leave(frame)
-  end
-  state.phase, state.error = ok and "ready" or "failed", not ok and err or nil
-  if not ok then
-    U.fail(id .. ": initialization failed: " .. err)
-  end
-  state.count = state.count + 1
-  return self
+  return require("plugin_tools.manager.activation").activate(self, id, cause)
 end
 
 ---Wrap a callback for an external mapping registry without owning its keys.
@@ -254,12 +137,7 @@ end
 ---@param lhs? string
 ---@return function
 function Manager:lazy(id, callback, lhs)
-  U.check(self.graph.nodes[id] ~= nil, "unknown plugin " .. tostring(id))
-  U.check(type(callback) == "function", "lazy requires a callback")
-  return function(...)
-    self:activate(id, lhs and { kind = "key", lhs = lhs } or { kind = "callback" })
-    return callback(...)
-  end
+  return require("plugin_tools.manager.activation").lazy(self, id, callback, lhs)
 end
 
 ---Activate a plugin and return its declared main module.
@@ -267,39 +145,14 @@ end
 ---@param cause? plugin_tools.Trigger
 ---@return any
 function Manager:use(id, cause)
-  self:activate(id, cause)
-  local n = self.graph.nodes[id]
-  U.check(n.main, id .. ": use() requires a main module")
-  return require(n.main)
+  return require("plugin_tools.manager.activation").use(self, id, cause)
 end
 
 ---Return copied plugin state; no Git commands or lockfile reads.
 ---@param opts? plugin_tools.StatusOptions
 ---@return plugin_tools.Status[]
 function Manager:status(opts)
-  local out = {}
-  for _, id in ipairs(self.graph.order) do
-    local n = self.graph.nodes[id]
-    local parents = vim.tbl_keys(n.parents)
-    table.sort(parents)
-    out[#out + 1] = {
-      id = id,
-      package = n.owner,
-      dir = n.dir,
-      managed = n.package.managed,
-      parents = parents,
-      root = n.roots,
-      state = vim.deepcopy(self.states[id]),
-    }
-  end
-  if opts and opts.include_inactive then
-    local ids = vim.tbl_keys(self.graph.inactive)
-    table.sort(ids)
-    for _, id in ipairs(ids) do
-      out[#out + 1] = vim.deepcopy(self.graph.inactive[id])
-    end
-  end
-  return out
+  return require("plugin_tools.manager.status").status(self, opts)
 end
 
 ---Return copied startup timings and plugin states.
@@ -339,38 +192,7 @@ end
 ---@param id string
 ---@return plugin_tools.Explanation
 function Manager:explain(id)
-  local n = self.graph.nodes[id]
-  if not n and self.graph.inactive[id] then
-    return vim.deepcopy(self.graph.inactive[id])
-  end
-  U.check(n, "unknown plugin " .. tostring(id))
-  local users = {}
-  for _, other in ipairs(self.graph.order) do
-    if self.graph.nodes[other].dependencies[id] ~= nil then
-      users[#users + 1] = other
-    end
-  end
-  local parents = vim.tbl_keys(n.parents)
-  table.sort(parents)
-  return {
-    id = id,
-    package = n.owner,
-    dir = n.dir,
-    source = n.package.source,
-    managed = n.package.managed,
-    root = n.roots,
-    parents = parents,
-    referenced_by = users,
-    dependencies = vim.deepcopy(n.dependencies),
-    after = vim.deepcopy(n.after),
-    start = n.start,
-    mount = n.mount,
-    ft = vim.deepcopy(n.ft),
-    opts = vim.deepcopy(n.opts),
-    declarations = vim.deepcopy(n.declarations),
-    option_history = vim.deepcopy(n.option_history),
-    state = vim.deepcopy(self.states[id]),
-  }
+  return require("plugin_tools.manager.status").explain(self, id)
 end
 
 for _, operation in ipairs({ "install", "update", "restore", "freeze", "clean", "plan", "recover" }) do
@@ -384,7 +206,7 @@ end
 ---@return boolean? success
 ---@return string? error
 function Manager:dispose()
-  return require("plugin_tools.lifecycle").dispose(self)
+  return require("plugin_tools.manager.lifecycle").dispose(self)
 end
 
 return Manager
