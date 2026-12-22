@@ -93,7 +93,7 @@ function Manager:start()
   self.timings.enabled = self.options.profile ~= false
   self._profile = nil
   if self.timings.enabled then
-    self._profile = require("plugin_tools.profile").new(self)
+    self._profile = require("plugin_tools.inspect.profile").new(self)
   end
   local ok, err = pcall(function()
     if self.manifest_error then
@@ -177,7 +177,7 @@ end
 ---Inspect package/lock/recovery health without modifying checkouts.
 ---@return plugin_tools.Diagnostic[]
 function Manager:diagnostics()
-  return require("plugin_tools.diagnostics").collect(self)
+  return require("plugin_tools.inspect.diagnostics").collect(self)
 end
 
 ---Open or focus the manager panel.
