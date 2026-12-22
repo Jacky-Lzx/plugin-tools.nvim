@@ -38,6 +38,33 @@ H.case("default manager commands inspect and finish asynchronous operations", fu
   end, "only be called once")
 end)
 
+H.case("package and preview commands receive only their own arguments", function(t)
+  local options
+  local function capture(_, opts)
+    options = opts
+  end
+  t:stub(manager, "restore", capture)
+  t:stub(manager, "clean", capture)
+  vim.cmd("PluginTools restore first second")
+  H.eq(options.ids, { "first", "second" })
+  vim.cmd("PluginTools rebuild first")
+  H.eq(options.ids, { "first" })
+  H.eq(options.rebuild, true)
+  vim.cmd("PluginTools clean --apply")
+  H.eq(options.dry_run, false)
+
+  t:stub(require("base_tools.user_command"), "select_menu", function(items, _, select)
+    for _, item in ipairs(items) do
+      if item.id == "clean" then
+        return select(item)
+      end
+    end
+    error("Missing clean menu item")
+  end)
+  vim.cmd("PluginTools")
+  H.eq(options.dry_run, true)
+end)
+
 H.case("health reads state and help tags resolve", function()
   local health = vim.health
   local captured = {}
