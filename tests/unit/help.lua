@@ -1,7 +1,7 @@
 local H = dofile("tests/helpers.lua")
 H.root = assert(vim.uv.fs_realpath(H.root))
 local Tools = require("plugin_tools")
-local Help = require("plugin_tools.help")
+local Help = require("plugin_tools.runtime.help")
 local U = require("plugin_tools.util")
 local original = U.runtime_paths()
 
@@ -77,7 +77,7 @@ H.case("fresh processes reuse signatures with either JSON object key order", fun
     child,
     ([=[
 vim.opt.runtimepath:prepend(%q)
-local Help = require("plugin_tools.help")
+local Help = require("plugin_tools.runtime.help")
 local directory, cache, file = %q, %q, %q
 local metadata = cache .. "/index.json"
 local command, calls = vim.api.nvim_cmd, 0
@@ -249,7 +249,7 @@ H.case("combined help preserves duplicate priority, stale source tags and transl
   Help.prepare(one)
   vim.api.nvim_buf_delete(vim.fn.bufnr(one .. "/doc/one.txt"), { force = true })
   jump("bundle-new-tag", one .. "/doc/one.txt")
-  local Bundle = require("plugin_tools.help_bundle")
+  local Bundle = require("plugin_tools.runtime.help_bundle")
   local source = { [first] = one, [second] = two }
   local owned = { [first] = true, [one] = true, [second] = true, [two] = true }
   local input = { first, one, second, two }
@@ -268,7 +268,7 @@ H.case("user runtime roots remain barriers between combined help groups", functi
   local one, two = H.root .. "/bundle-one", H.root .. "/bundle-two"
   local first, second = Help.prepare(one), Help.prepare(two)
   local input = { first, one, H.root .. "/user-override", second, two }
-  local result, views = require("plugin_tools.help_bundle").paths(
+  local result, views = require("plugin_tools.runtime.help_bundle").paths(
     input,
     { [first] = one, [second] = two },
     { [first] = true, [one] = true, [second] = true, [two] = true }
@@ -315,7 +315,7 @@ H.case("help bundle publication errors fall back to individual indexes", functio
   local notify_stub = t:stub(vim, "notify", function(message)
     warnings[#warnings + 1] = message
   end)
-  local result, views = require("plugin_tools.help_bundle").paths(
+  local result, views = require("plugin_tools.runtime.help_bundle").paths(
     input,
     { [first] = one, [third] = three },
     { [first] = true, [one] = true, [third] = true, [three] = true }

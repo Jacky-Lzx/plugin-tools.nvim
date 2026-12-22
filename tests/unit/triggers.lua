@@ -51,7 +51,7 @@ test.it("file ignores directories, special buffers and unnamed buffers then catc
   vim.cmd.bwipeout()
 end)
 test.it("one event publishes one final help bundle and preserves activation order", function(t)
-  local paths = require("plugin_tools.help_bundle")
+  local paths = require("plugin_tools.runtime.help_bundle")
   local calls, original = 0, paths.paths
   local m = tools
     .new({

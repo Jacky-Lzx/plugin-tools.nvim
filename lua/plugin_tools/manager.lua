@@ -144,7 +144,7 @@ function Manager:start()
     if self.manifest_error then
       self:_read_checkout_graph()
     end
-    require("plugin_tools.startup").run(self)
+    require("plugin_tools.runtime.startup").run(self)
   end)
   self.starting = false
   self.timings.start_ms = (vim.uv.hrtime() - self._start_at) / 1e6

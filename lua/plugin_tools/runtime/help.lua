@@ -132,7 +132,7 @@ function M.prepare(root)
     end)
     return
   end
-  local bundle = package.loaded["plugin_tools.help_bundle"]
+  local bundle = package.loaded["plugin_tools.runtime.help_bundle"]
   if cache and bundle then
     bundle.refresh(root)
   end

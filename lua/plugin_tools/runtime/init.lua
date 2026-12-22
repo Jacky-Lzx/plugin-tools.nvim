@@ -94,7 +94,7 @@ function Runtime:_paths()
     -- runtime layout, avoiding an expensive throwaway bundle for every mount.
     self.pending_help, self.help_views = true, nil
   else
-    result, self.help_views = require("plugin_tools.help_bundle").paths(result, help_sources, owned)
+    result, self.help_views = require("plugin_tools.runtime.help_bundle").paths(result, help_sources, owned)
   end
   U.set_runtime_paths(result)
 end
@@ -119,7 +119,7 @@ function Runtime:_mark(root)
   root.mounted = true
   if not root.help_checked then
     root.help_checked = true
-    root.help = require("plugin_tools.help").prepare(root.dir)
+    root.help = require("plugin_tools.runtime.help").prepare(root.dir)
   end
   root.after = U.directory(root.dir .. "/after") and root.dir .. "/after" or nil
   for _, id in ipairs(root.ids) do
@@ -148,7 +148,7 @@ function Runtime:check()
 end
 
 function Runtime:mount_startup()
-  self.help = require("plugin_tools.help").prepare(manager_root)
+  self.help = require("plugin_tools.runtime.help").prepare(manager_root)
   local existing = {}
   for _, path in ipairs(U.runtime_paths()) do
     existing[path] = true

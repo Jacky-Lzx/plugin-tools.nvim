@@ -11,7 +11,7 @@ return { setup = function(opts) vim.g.backend_opts = opts end, render = function
 ]]
   )
   local trigger
-  require("plugin_tools.help").prepare(vim.fn.getcwd())
+  require("plugin_tools.runtime.help").prepare(vim.fn.getcwd())
   local system_stub = t:stub(vim, "system", function()
     error("process spawned during startup")
   end)
