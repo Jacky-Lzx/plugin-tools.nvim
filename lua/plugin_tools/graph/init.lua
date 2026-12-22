@@ -1,5 +1,5 @@
 local U = require("plugin_tools.util")
-local P = require("plugin_tools.provenance")
+local P = require("plugin_tools.graph.provenance")
 local M = {}
 local fields = {
   id = true,

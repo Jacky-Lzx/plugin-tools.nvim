@@ -5,7 +5,7 @@ local M = {}
 local Packages = require("plugin_tools.operations.packages")
 local owned, selected, lock_data = Packages.owned, Packages.selected, Packages.lock_data
 local Resolve = require("plugin_tools.operations.resolve")
-local Manifests = require("plugin_tools.manifests")
+local Manifests = require("plugin_tools.graph.manifests")
 local Graph = require("plugin_tools.graph")
 
 -- One coroutine per operation, with bounded asynchronous staging workers. All

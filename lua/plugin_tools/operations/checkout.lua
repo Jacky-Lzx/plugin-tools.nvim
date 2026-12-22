@@ -1,5 +1,5 @@
 local U = require("plugin_tools.util")
-local Manifests = require("plugin_tools.manifests")
+local Manifests = require("plugin_tools.graph.manifests")
 local uv = vim.uv
 local owned = require("plugin_tools.operations.packages").owned
 local M = {}

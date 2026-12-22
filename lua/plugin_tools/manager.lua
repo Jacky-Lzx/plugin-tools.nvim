@@ -67,7 +67,7 @@ end
 
 function Manager:_read_checkout_graph()
   local Graph = require("plugin_tools.graph")
-  local Manifests = require("plugin_tools.manifests")
+  local Manifests = require("plugin_tools.graph.manifests")
   local base = self.declared_graph
   self:_set_checkout_graph(Graph.compose(base, Manifests.discover(base, Manifests.inspect_checkouts)))
 end

@@ -1,6 +1,6 @@
 local U = require("plugin_tools.util")
 local Graph = require("plugin_tools.graph")
-local Manifests = require("plugin_tools.manifests")
+local Manifests = require("plugin_tools.graph.manifests")
 local owned = require("plugin_tools.operations.packages").owned
 local M = {}
 
