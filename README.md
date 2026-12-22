@@ -50,9 +50,19 @@ configuration directory. Put this loader in `init.lua`, before loading plugins:
 ```lua
 local opts = require("plugins")
 local root = opts.root or (vim.fn.stdpath("data") .. "/plugin-tools")
-local path, seed = root .. "/plugin-tools.nvim", nil
+local self, seed = opts.self or {}, nil
+local path = self.dir and vim.fs.normalize(self.dir) or (root .. "/plugin-tools.nvim")
+if self.dev then
+  local dev = assert(opts.dev, "self.dev requires dev.path")
+  local candidate = vim.fs.normalize(dev.path) .. "/plugin-tools.nvim"
+  if vim.fn.isdirectory(candidate) == 1 then
+    path = candidate
+  else
+    assert(dev.fallback ~= false, "development directory missing: " .. candidate)
+  end
+end
 local ok, manager = pcall(function()
-  if not vim.uv.fs_lstat(path) then
+  if not self.dir and not vim.uv.fs_lstat(path) then
     seed = vim.fn.tempname()
     local result = vim.system({
       "git", "clone", "--filter=blob:none", "--",
@@ -100,6 +110,9 @@ return opts
 The top-level `opts` configures plugin-tools.nvim; each declaration's `opts`
 configures that plugin. Bootstrap registers plugin-tools.nvim automatically, so
 do not add it to `specs`. `self` selects its managed source and revision.
+For local development set `self.dev = true` and `dev = { path = "~/src", fallback = true }`.
+The loader prefers `~/src/plugin-tools.nvim` and skips the seed clone when present.
+Use `self = { dir = "/path/to/checkout" }` for a specific local path.
 With this example, `:FileTools toggle` opens the configured file tree.
 The annotations enable LuaLS field and callback completion once the plugin's
 `lua/` directory is indexed; see [typed configuration](doc/guide.md#typed-configuration).

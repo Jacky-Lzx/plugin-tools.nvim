@@ -363,11 +363,13 @@ BOOTSTRAP                                             *plugin-tools-bootstrap*
 The standalone `dofile(path .. "/bootstrap.lua").setup(options)` entry point
 returns the default manager. Call it during init.lua before loading any
 `plugin_tools` modules, instead of calling `plugin_tools.setup()` separately.
-The README loader obtains a temporary seed only if `root/plugin-tools.nvim` is
-absent, and removes that seed on success or failure.
+The README loader obtains a temporary seed only if no local or managed copy
+exists, and removes that seed on success or failure.
 
 `options` accepts the ordinary manager options and a bootstrap-only `self`
 table:
+  `self.dev`      Prefer dev.path/plugin-tools.nvim (default false)
+  `self.dir`      Exact local path, exclusive with source, version and dev=true
   `self.source`   Git source; defaults to `"Jacky-Lzx/plugin-tools.nvim"`
   `self.version`  Optional branch, tag, commit or ref; defaults to remote HEAD
 
@@ -375,10 +377,10 @@ An existing lockfile takes precedence over `self.version` during installation.
 Update explicitly to move to the selected version.
 
 The `id` `"plugin-tools.nvim"` is reserved in bootstrap declarations,
-including `children`. Bootstrap prepends this managed package with `dev=false`
-and `config=false`; global `dev` overrides do not redirect it to an external
-checkout. Input options are copied. `self` is consumed before manager
-creation.
+including `children`. Bootstrap sets `config=false` and copies the options.
+Only `self.dev=true` opts into the ordinary dev.path and dev.fallback policy.
+Local checkouts are unmanaged. Use bootstrap.lua's new(options) instead of
+setup(options) for package operations without activating plugin features.
 
 If the `self` package is absent, bootstrap explicitly installs itself and, by
 default, all selected packages through `new(options):install():wait()`,

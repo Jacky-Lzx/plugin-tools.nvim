@@ -9,6 +9,8 @@
 ---@field fallback? boolean Use the managed source when a dev checkout is absent (default true).
 
 ---@class plugin_tools.SelfOptions
+---@field dev? boolean Prefer dev.path/plugin-tools.nvim (default false).
+---@field dir? string Explicit local checkout instead of source, version or dev.
 ---@field source? string Manager repository; defaults to Jacky-Lzx/plugin-tools.nvim.
 ---@field version? string Branch, tag or commit for unlocked installation and updates.
 

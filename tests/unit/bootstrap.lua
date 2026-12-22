@@ -102,6 +102,54 @@ H.case("README init loader installs locked self and plugins, discards seed and u
   assert(vim.uv.fs_stat(root .. "/dependency/.git"))
 end)
 
+H.case("dev self wins before cloning, stays unmanaged and preserves the lock", function()
+  local dev = H.root .. "/dev, 中文"
+  local local_path = dev .. "/plugin-tools.nvim"
+  vim.fn.mkdir(dev, "p")
+  H.git(dev, "clone", "-q", "--", source, local_path)
+  local before = vim.fn.readfile(lockfile)
+  local selected = replace(loader, "self = {", ("dev = { path = %q }, self = { dev = true,"):format(dev))
+  local check = [[
+    local package = manager.graph.packages['plugin-tools.nvim']
+    assert(not seed and not package.managed and package.dir == path)
+    assert(require('plugin_tools.session_probe').version == 'seed')
+    assert(debug.getinfo(require('plugin_tools').setup, 'S').source == '@' .. path .. '/lua/plugin_tools/init.lua')
+  ]]
+  run(check, "vim.system = function() error('Unexpected Git') end\n" .. selected)
+  H.write(local_path .. "/user-edit", "preserve")
+  run(check .. [[
+    for _, action in ipairs({ "install", "update", "restore", "freeze" }) do
+      local task = manager[action](manager, { ids = { "plugin-tools.nvim" } })
+      local result, err = task:wait(10000)
+      assert(result, err)
+      assert(not task.items["plugin-tools.nvim"])
+    end
+  ]], selected)
+  H.eq(vim.fn.readfile(local_path .. "/user-edit"), { "preserve" })
+  local fresh = H.root .. "/dev-first"
+  run(check, replace(selected, root, fresh), nil, false)
+  assert(not vim.uv.fs_lstat(fresh .. "/plugin-tools.nvim"))
+  assert(not vim.uv.fs_stat(local_path .. "/.git/plugin-tools-owner.json"))
+  H.eq(H.git(local_path, "rev-parse", "HEAD"), latest)
+  H.eq(vim.fn.readfile(lockfile), before)
+  local explicit = replace(loader, ("self = { source = %q }"):format(source), ("self = { dir = %q }"):format(source))
+  run(check .. "assert(not manager.started)", replace(explicit, ".setup(opts)", ".new(opts)"))
+  local absent = replace(selected, dev, dev .. "/missing")
+  run("assert(manager.graph.packages['plugin-tools.nvim'].managed)", absent)
+  local strict = replace(absent, "dev = {", "dev = { fallback = false,")
+  run("", replace(strict, root, fresh), "development directory missing")
+  run(
+    ("dofile(%q).setup(opts)"):format(local_path .. "/bootstrap.lua"),
+    strict:match("^(.-)local root ="),
+    "development directory missing"
+  )
+  run(
+    ("dofile(%q).setup({ self = { dev = 1 } })"):format(local_path .. "/bootstrap.lua"),
+    "",
+    "self.dev must be boolean"
+  )
+end)
+
 H.case("README options module configures the manager and forwards nested plugin options", function()
   local configuration = assert(readme:match("```lua\n%-%- lua/plugins.lua\n(.-)\n```"))
   local file_tools = H.repo("file_tools")

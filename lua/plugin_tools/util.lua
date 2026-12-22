@@ -39,6 +39,16 @@ function M.directory(path)
   return stat and stat.type == "directory" or false
 end
 
+-- Shared by standalone bootstrap (via dofile) and ordinary package resolution.
+function M.dev_directory(id, dev)
+  M.check(type(dev) == "table" and type(dev.path) == "string", id .. ": dev.path is required")
+  local candidate = M.path(dev.path) .. "/" .. id
+  if M.directory(candidate) then
+    return candidate
+  end
+  M.check(dev.fallback ~= false, id .. ": development directory missing: " .. candidate)
+end
+
 -- vim.opt.runtimepath:get() splits escaped commas as well. Parse the raw
 -- option so plugin directories may contain commas without losing entries.
 function M.runtime_paths()

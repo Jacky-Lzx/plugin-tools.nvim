@@ -80,11 +80,21 @@ packages or recovers interrupted transactions on its own.
 ## Bootstrap and self updates
 
 The standalone `bootstrap.lua` entry point runs before any `plugin_tools` module
-is loaded. Its `setup(options)` returns the configured manager and adds a managed
+is loaded. Its `setup(options)` returns the configured manager and adds a
 `plugin-tools.nvim` package to your declarations. It does not call setup on itself.
 Use this entry point on every startup; do not also call `plugin_tools.setup()`.
 
-On the first run, the README loader clones a disposable seed. Bootstrap uses that
+For a local checkout, set `self = { dev = true }` and
+`dev = { path = "~/src", fallback = true }`. The README loader checks
+`~/src/plugin-tools.nvim` before cloning. The same dev policy resolves the
+manager and ordinary packages. With `fallback = false` a missing directory
+stops startup. An incomplete local checkout fails without installing over it.
+Use `self = { dir = "/absolute/checkout" }` to select an exact local directory
+without changing the dev root for other plugins. Local copies are unmanaged.
+For an installer, call `dofile(path .. "/bootstrap.lua").new(options)` instead of
+`setup` and run `manager:install()` without starting plugin features.
+
+When neither checkout exists, the README loader clones a disposable seed. Bootstrap uses that
 seed's package operations to install the official checkout and, by default, all
 selected packages, honoring an existing lockfile. With `auto_install = false`,
 the seed installs plugin-tools.nvim and its required base-tools.nvim dependency. Other packages use explicit
@@ -101,7 +111,7 @@ recovery checkout and use its `examples/manage.lua` with `recover`, then
 `specs = {}`; recovery validates the recorded transaction independently of the
 current declarations. Retry the normal bootstrap after recovery completes.
 
-After installation, startup loads `root/plugin-tools.nvim/bootstrap.lua` directly.
+Without a local override, subsequent startup loads `root/plugin-tools.nvim/bootstrap.lua` directly.
 Missing managed packages are automatically installed unless `auto_install` is
 false. With all packages present, startup does not run Git or read the lockfile.
 For manual additions, set `auto_install = false` and `strict = false`, run

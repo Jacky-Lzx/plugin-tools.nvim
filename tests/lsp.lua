@@ -108,7 +108,7 @@ local ok, err = xpcall(function()
   )
   check_completion(
     "---@type plugin_tools.BootstrapOptions\nlocal opts = { self = { | } }\nreturn opts",
-    { "source", "version" }
+    { "source", "version", "dev", "dir" }
   )
   check_completion(
     "---@type plugin_tools.Spec[]\nlocal specs = {{ | }}\nreturn specs",

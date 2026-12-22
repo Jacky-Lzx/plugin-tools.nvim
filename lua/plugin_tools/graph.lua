@@ -285,12 +285,9 @@ function M.prepare(specs, opts)
       U.check(not n.path, id .. ": path belongs on same-package children")
       local dir, managed = n.dir and U.path(n.dir) or (root .. "/" .. id), n.dir == nil
       if n.dev then
-        U.check(type(opts.dev) == "table" and type(opts.dev.path) == "string", id .. ": dev.path is required")
-        local candidate = U.path(opts.dev.path) .. "/" .. id
-        if U.directory(candidate) then
+        local candidate = U.dev_directory(id, opts.dev)
+        if candidate then
           dir, managed = candidate, false
-        else
-          U.check(opts.dev.fallback ~= false, id .. ": development directory missing: " .. candidate)
         end
       end
       local source = U.git_source(n.source, opts.url_format)
