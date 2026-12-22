@@ -58,14 +58,9 @@ function M.register(manager)
     return ids
   end
 
-  -- Package actions accept an arbitrary number of IDs.
-  local ids = setmetatable({}, {
-    __index = function()
-      return function()
-        return manager.checkout_graph.order
-      end
-    end,
-  })
+  local function complete_packages()
+    return manager.checkout_graph.order
+  end
 
   local function add_view(name, label)
     add(name, label, function()
@@ -76,7 +71,7 @@ function M.register(manager)
   local function add_package(name, label)
     add(name, label, function(args)
       run_operation(manager, name, { ids = get_ids(args) })
-    end, "*", ids)
+    end, "*", complete_packages)
   end
 
   local function add_preview(name, label)
@@ -107,7 +102,7 @@ function M.register(manager)
 
   add("rebuild", "Rebuild locked revisions", function(args)
     run_operation(manager, "restore", { ids = get_ids(args), rebuild = true })
-  end, "*", ids)
+  end, "*", complete_packages)
 
   add_package("freeze", "Record installed revisions")
   add_preview("clean", "Preview unused packages")

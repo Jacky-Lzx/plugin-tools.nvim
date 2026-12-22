@@ -37,7 +37,7 @@ Captured from an isolated offline demo. [Recreate the screenshots](doc/screensho
 ## Requirements
 
 Neovim **0.13+** and [base-tools.nvim](https://github.com/Jacky-Lzx/base-tools.nvim)
-**^0.1.31** are required. Bootstrap installs base-tools through the manager's
+**^0.1.32** are required. Bootstrap installs base-tools through the manager's
 [dependency manifest](plugin-tools.json), including on first installation with
 `auto_install = false`. Git is required for installation and updates. Startup installs
 missing managed plugins by default; set `auto_install = false` to disable this.

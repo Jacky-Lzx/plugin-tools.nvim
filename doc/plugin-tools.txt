@@ -24,7 +24,7 @@ CONTENTS                                                        *plugin-tools*
 ==============================================================================
 QUICK START                                          *plugin-tools-quickstart*
 
-Requires Neovim 0.13+ and base-tools.nvim ^0.1.31. Bootstrap installs both
+Requires Neovim 0.13+ and base-tools.nvim ^0.1.32. Bootstrap installs both
 plugins. Manual installations must make both available on 'runtimepath'.
 Git is required for package operations. Setup installs
 missing managed packages by default; `auto_install=false` disables this. To

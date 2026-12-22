@@ -53,8 +53,12 @@ H.case("panel is searchable, preserves selection and exposes configuration detai
   H.eq(manager:open().buf, view.buf)
   local unregister = require("plugin_tools.commands").register(manager)
   local completed = vim.fn.getcompletion("PluginTools update pa", "cmdline")
+  local next_id = vim.fn.getcompletion("PluginTools update other pa", "cmdline")
+  local rebuild_id = vim.fn.getcompletion("PluginTools rebuild other pa", "cmdline")
   unregister()
   H.eq(completed, { "panel" })
+  H.eq(next_id, { "panel" })
+  H.eq(rebuild_id, { "panel" })
 end)
 
 H.case("selected updates render live progress and the operation log", function()
