@@ -3,13 +3,23 @@ local tools = require("plugin_tools")
 test.it("first mapped key runs once, further keys remain usable and replacements survive", function(t)
   local calls = 0
   local m = tools
-    .new({ specs = { { id = "keys", dir = t:tempdir(), keys = { {
-      "gzp",
-      function()
-        calls = calls + 1
-      end,
-      mode = { "n", "x" },
-    } } } } })
+    .new({
+      specs = {
+        {
+          id = "keys",
+          dir = t:tempdir(),
+          keys = {
+            {
+              "gzp",
+              function()
+                calls = calls + 1
+              end,
+              mode = { "n", "x" },
+            },
+          },
+        },
+      },
+    })
     :start()
   assert(m.states.keys.phase == "registered")
   vim.cmd("normal gzpgzp")

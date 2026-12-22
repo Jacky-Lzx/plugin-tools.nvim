@@ -30,6 +30,7 @@ end
 
 function M.watch(manager, started)
   sequence = sequence + 1
+  ---@type integer?
   local group = vim.api.nvim_create_augroup("PluginToolsTriggers" .. sequence, { clear = true })
   local pending, buckets = {}, {}
   local function stop()

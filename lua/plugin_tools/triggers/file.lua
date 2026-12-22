@@ -1,4 +1,10 @@
 local M = {}
+
+---@param win integer
+local function is_normal_window(win)
+  return vim.api.nvim_win_get_config(win).relative == ""
+end
+
 local function match(ev)
   local buf = ev.buf
   if not vim.api.nvim_buf_is_valid(buf) or vim.bo[buf].buftype ~= "" or not vim.bo[buf].buflisted then
@@ -9,12 +15,7 @@ local function match(ev)
     return
   end
   local wins = vim.fn.win_findbuf(buf)
-  if
-    #wins > 0
-    and not vim.iter(wins):any(function(win)
-      return vim.api.nvim_win_get_config(win).relative == ""
-    end)
-  then
+  if #wins > 0 and not vim.iter(wins):any(is_normal_window) then
     return
   end
   local stat = vim.uv.fs_stat(path)
