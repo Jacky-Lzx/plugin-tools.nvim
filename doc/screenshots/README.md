@@ -70,5 +70,5 @@ terminal size. After regenerating, inspect all four PNGs and run:
 
 ```sh
 nvim -l tests/run.lua unit/docs
-stylua --check bootstrap.lua lua tests examples doc/screenshots
+stylua --check bootstrap.lua lua tests doc/screenshots
 ```

@@ -51,18 +51,8 @@ including native plugin scripts and filetype detection when setup runs in
 `init.lua`. Local `dir` overrides and missing component subdirectories are not
 cloned. Package operations are loaded only when a managed package is absent.
 
-For an explicit installation workflow, set `auto_install = false` and run the
-administration script. It loads a sibling `base-tools.nvim` checkout by default.
-Set `BASE_TOOLS_PATH` to another checkout if needed. This also lets recovery
-inspect an interrupted transaction without installing into the locked root.
-
-```sh
-nvim --headless -u NONE -i NONE --noplugin \
-  -l /path/to/plugin-tools.nvim/examples/manage.lua /path/to/my_plugin_specs.lua install
-```
-
-Then start Neovim normally. Alternatively, also set `strict = false`, run
-`:PluginTools install`, wait for completion, and restart. Missing plugins are
+For manual installation, set `auto_install = false` and `strict = false`,
+run `:PluginTools install`, wait for completion, and restart. Missing plugins are
 reported as `missing`, and skipped in permissive mode. Strict startup is the
 default and checks every directory before changing `runtimepath`.
 
@@ -116,11 +106,13 @@ and lock revisions. A failed first installation can be retried. An interrupted
 transaction can require explicit recovery as described below; bootstrap never
 deletes operation locks to retry automatically.
 
-If an interrupted first install prevents normal startup, clone a separate
-recovery checkout and use its `examples/manage.lua` with `recover`, then
-`recover --apply`. The manifest only needs the same `root` and `lockfile` and
-`specs = {}`; recovery validates the recorded transaction independently of the
-current declarations. Retry the normal bootstrap after recovery completes.
+If an interrupted first install prevents normal startup, start Neovim with
+`-u NONE --noplugin` and add separate checkouts of `base-tools.nvim` and
+`plugin-tools.nvim` to `runtimepath`. Create a manager with
+`require("plugin_tools").new` using the same `root` and `lockfile` and
+`specs = {}`. Inspect the result of `manager:recover():wait()` before applying
+recovery with `manager:recover({ dry_run = false }):wait()`. Retry the normal
+bootstrap after recovery completes.
 
 Without a local override, subsequent startup loads `root/plugin-tools.nvim/bootstrap.lua` directly.
 Other missing managed packages are automatically installed unless `auto_install` is

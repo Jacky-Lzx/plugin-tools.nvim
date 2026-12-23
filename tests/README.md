@@ -15,7 +15,7 @@ nvim -l tests/run.lua all --remote
 nvim -l tests/run.lua --list
 nvim -l tests/run.lua --check
 nvim -l tests/run.lua all --output /tmp/plugin-tools-results
-stylua --check bootstrap.lua lua tests examples doc/screenshots
+stylua --check bootstrap.lua lua tests doc/screenshots
 ```
 
 The default suites are `unit` and `tui`. Each file runs in an isolated editor.

@@ -109,34 +109,4 @@ H.case("commands preview, apply and recover with explicit argument validation", 
   vim.cmd.close()
 end)
 
-H.case("standalone administration example runs without mounting plugins", function()
-  local repo = H.repo("example")
-  local manifest = H.root .. "/manifest.lua"
-  H.write(
-    manifest,
-    ("return {root=%q, lockfile=%q, specs={{id='example', source=%q}}}"):format(
-      H.root .. "/example-packages",
-      H.root .. "/example-lock.json",
-      repo
-    )
-  )
-  local result = vim
-    .system({
-      "nvim",
-      "--headless",
-      "-u",
-      "NONE",
-      "-i",
-      "NONE",
-      "--noplugin",
-      "-l",
-      "examples/manage.lua",
-      manifest,
-      "install",
-    }, { text = true, env = { BASE_TOOLS_PATH = H.base } })
-    :wait(30000)
-  assert(result.code == 0, result.stderr)
-  assert(vim.uv.fs_stat(H.root .. "/example-packages/example/.git"))
-end)
-
 H.finish()

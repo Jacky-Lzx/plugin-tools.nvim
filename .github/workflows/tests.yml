@@ -23,7 +23,7 @@ jobs:
         with:
           token: ${{ github.token }}
           version: v2.6.0
-          args: --check bootstrap.lua lua tests examples doc/screenshots
+          args: --check bootstrap.lua lua tests doc/screenshots
       - name: Run unit and terminal tests with isolated dependencies
         run: nvim -l tests/run.lua all --remote --output "$RUNNER_TEMP/test-results"
       - uses: actions/upload-artifact@v4
