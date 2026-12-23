@@ -297,4 +297,21 @@ H.case("replacing the panel buffer leaves the new buffer and its window alone", 
   press("q")
   assert(not reopened:valid())
 end)
+H.case("panel clipping returns one string and preserves narrow marker and grapheme behavior", function()
+  local fit = require("plugin_tools.ui.text").fit
+  H.eq({ fit("abc\ndef", 7) }, { "abc def" })
+  H.eq(fit("中文路径", 5), "中文…")
+  H.eq(fit("中文路径", 3, ""), "中")
+  H.eq(fit("abcdef", 1, ">>"), "")
+  H.eq(fit("a", 1, ">>"), "a")
+  H.eq(fit("abc", 0), "")
+  for _, glyph in ipairs({ "é", "👩‍💻", "🇨🇳" }) do
+    H.eq(fit(glyph .. "xyz", vim.fn.strdisplaywidth(glyph) + 1), glyph .. "…")
+  end
+  local original = vim.o.ambiwidth
+  vim.o.ambiwidth = "double"
+  local narrow = fit("abc", 1)
+  vim.o.ambiwidth = original
+  H.eq(narrow, "")
+end)
 H.finish()

@@ -1,3 +1,4 @@
+local clip = require("base_tools.text").clip
 local M = {}
 local width = vim.fn.strdisplaywidth
 
@@ -16,24 +17,14 @@ local function error_text(value)
 end
 
 function M.fit(value, limit, suffix)
-  value, limit = clean(value), math.max(0, limit)
-  if width(value) <= limit then
-    return value
-  end
-  suffix = suffix == nil and "…" or suffix
-  if width(suffix) > limit then
+  value = clean(value)
+  -- The panel leaves an empty cell when the requested marker cannot fit.
+  -- base_tools.text.clip normally substitutes a dot in this case.
+  if suffix ~= "" and width(suffix or "…") > limit and width(value) > limit then
     return ""
   end
-  local low, high = 0, vim.fn.strchars(value)
-  while low < high do
-    local middle = math.ceil((low + high) / 2)
-    if width(vim.fn.strcharpart(value, 0, middle)) + width(suffix) <= limit then
-      low = middle
-    else
-      high = middle - 1
-    end
-  end
-  return vim.fn.strcharpart(value, 0, low) .. suffix
+  local clipped = clip(value, limit, suffix and { ellipsis = suffix } or nil)
+  return clipped
 end
 
 local function pad(value, limit)
@@ -44,7 +35,7 @@ end
 local function piece(value, available)
   local part = M.fit(value, available, "")
   if part == "" and value ~= "" then
-    part = vim.fn.strcharpart(value, 0, 1)
+    part = vim.fn.strcharpart(value, 0, 1, 1)
   elseif #part < #value then
     local space = part:match("^.*()%s")
     if space and width(part:sub(1, space - 1)) >= available / 2 then
