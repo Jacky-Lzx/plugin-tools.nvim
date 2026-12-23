@@ -34,7 +34,7 @@ function M.watch(manager, group, pending, ids)
         if wait <= 0 then
           local ok, err = pcall(manager.activate, manager, id, { kind = "idle" })
           if not ok then
-            vim.notify(tostring(err), vim.log.levels.ERROR)
+            require("plugin_tools.context"):error(tostring(err))
           end
           delay = 1
           break

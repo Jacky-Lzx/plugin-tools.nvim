@@ -1,3 +1,5 @@
+local mkdir = require("plugin_tools.util").mkdir
+local read_json = require("base_tools.file").read_json
 -- Combine only manager-owned, contiguous runtime roots; user roots stay barriers.
 local M = {}
 local uv = vim.uv
@@ -42,10 +44,8 @@ local function combine(entries)
     key[#key + 1] = entry.cache .. "\n" .. entry.root
   end
   local directory = parent .. "/" .. vim.fn.sha256(table.concat(key, "\n"))
-  local ok, index = pcall(function()
-    return vim.json.decode(table.concat(read(directory .. "/index.json"), "\n"))
-  end)
-  if ok and valid(index, entries, directory) then
+  local index = read_json(directory .. "/index.json")
+  if valid(index, entries, directory) then
     track(directory, entries)
     return directory
   end
@@ -93,10 +93,10 @@ local function combine(entries)
       end
     end
   end
-  vim.fn.mkdir(parent, "p")
+  mkdir(parent)
   local stage = assert(uv.fs_mkdtemp(parent .. "/.build-XXXXXX"))
   local built, failure = xpcall(function()
-    vim.fn.mkdir(stage .. "/doc", "p")
+    mkdir(stage .. "/doc")
     local tags = {}
     for name, language in pairs(languages) do
       table.sort(language.rows, function(a, b)
@@ -113,7 +113,7 @@ local function combine(entries)
       tags[#tags + 1] = name
     end
     table.sort(tags)
-    vim.fn.mkdir(directory .. "/doc", "p")
+    mkdir(directory .. "/doc")
     for _, name in ipairs(tags) do
       assert(uv.fs_rename(stage .. "/doc/" .. name, directory .. "/doc/" .. name))
     end

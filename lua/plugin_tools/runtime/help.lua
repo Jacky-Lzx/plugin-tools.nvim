@@ -1,3 +1,5 @@
+local mkdir = require("plugin_tools.util").mkdir
+local read_json = require("base_tools.file").read_json
 local M = {}
 local uv = vim.uv
 
@@ -58,31 +60,23 @@ local function prepare(root)
   local parent = vim.fn.stdpath("cache") .. "/plugin-tools/help"
   local cache = parent .. "/" .. vim.fn.sha256(root)
   local metadata = cache .. "/index.json"
-  local ok, saved = pcall(vim.fn.readfile, metadata)
-  if ok then
-    local decoded, index = pcall(vim.json.decode, table.concat(saved, "\n"))
-    if
-      decoded
-      and type(index) == "table"
-      and signature_matches(index.signature, files)
-      and type(index.tags) == "table"
-    then
-      local complete = true
-      for _, name in ipairs(index.tags) do
-        complete = complete and uv.fs_stat(cache .. "/doc/" .. name) ~= nil
-      end
-      if complete then
-        return cache
-      end
+  local index = read_json(metadata)
+  if type(index) == "table" and signature_matches(index.signature, files) and type(index.tags) == "table" then
+    local complete = true
+    for _, name in ipairs(index.tags) do
+      complete = complete and uv.fs_stat(cache .. "/doc/" .. name) ~= nil
+    end
+    if complete then
+      return cache
     end
   end
 
-  vim.fn.mkdir(parent, "p")
+  mkdir(parent)
   local stage = assert(uv.fs_mkdtemp(parent .. "/.build-XXXXXX"))
   local built, failure = xpcall(function()
-    vim.fn.mkdir(stage .. "/doc", "p")
+    mkdir(stage .. "/doc")
     for _, file in ipairs(files) do
-      vim.fn.mkdir(vim.fs.dirname(stage .. "/doc/" .. file.name), "p")
+      mkdir(vim.fs.dirname(stage .. "/doc/" .. file.name))
       assert(uv.fs_copyfile(source .. "/" .. file.name, stage .. "/doc/" .. file.name))
     end
     vim.api.nvim_cmd({ cmd = "helptags", args = { stage .. "/doc" } }, {})
@@ -104,7 +98,7 @@ local function prepare(root)
       end
     end
     table.sort(tags)
-    vim.fn.mkdir(cache .. "/doc", "p")
+    mkdir(cache .. "/doc")
     for _, name in ipairs(tags) do
       assert(uv.fs_rename(stage .. "/doc/" .. name, cache .. "/doc/" .. name))
     end

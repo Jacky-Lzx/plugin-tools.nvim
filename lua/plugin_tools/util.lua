@@ -9,8 +9,8 @@ function M.set_runtime_paths(paths)
 end
 
 function M.mkdir(path)
-  vim.fn.mkdir(path, "p")
-  M.check(M.directory(path), "cannot create directory " .. path)
+  local ok, err = require("base_tools.file").ensure_directory(path, { mode = 511 }) -- 0777 before umask
+  M.check(ok, "cannot create directory " .. path .. ": " .. tostring(err))
 end
 
 local function format_json(value, depth)

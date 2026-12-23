@@ -1,3 +1,4 @@
+local highlight = require("base_tools.highlight")
 local M = {}
 local links = {
   Normal = "NormalFloat",
@@ -25,9 +26,9 @@ function M.setup()
     for name, target in pairs(links) do
       vim.api.nvim_set_hl(0, "PluginTools" .. name, { default = true, link = target })
     end
-    local normal = vim.api.nvim_get_hl(0, { name = "PluginToolsNormal", link = false })
+    local normal = highlight.resolve("PluginToolsNormal")
     if not normal.fg then
-      normal = vim.api.nvim_get_hl(0, { name = "Normal", link = false })
+      normal = highlight.resolve("Normal")
     end
     vim.api.nvim_set_hl(0, "PluginToolsName", { default = true, fg = normal.fg })
   end

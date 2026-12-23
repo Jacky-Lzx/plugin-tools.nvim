@@ -77,6 +77,7 @@ H.case("fresh processes reuse signatures with either JSON object key order", fun
     child,
     ([=[
 vim.opt.runtimepath:prepend(%q)
+vim.opt.runtimepath:prepend(%q)
 local Help = require("plugin_tools.runtime.help")
 local directory, cache, file = %q, %q, %q
 local metadata = cache .. "/index.json"
@@ -106,7 +107,7 @@ end
 vim.opt.runtimepath:prepend(cache)
 vim.cmd.help("cross-process-help")
 assert(vim.api.nvim_buf_get_name(0) == file, "cached help did not jump into the original checkout")
-]=]):format(vim.fn.getcwd(), dir, cache, file)
+]=]):format(vim.fn.getcwd(), H.base, dir, cache, file)
   )
   for _ = 1, 3 do
     local result = vim
