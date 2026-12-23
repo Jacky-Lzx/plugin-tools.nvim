@@ -224,6 +224,9 @@ Manager defaults ~
     })
 <
 
+Unknown top-level manager options are rejected by both `new()` and `setup()`.
+The standalone bootstrap consumes `self` before creating the manager.
+
 Plugin declarations ~
 
 Every node has a required explicit `id` containing letters, digits, `_`, `-`,

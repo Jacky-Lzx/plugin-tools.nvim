@@ -363,8 +363,10 @@ pair per configuration and do not externally edit checkouts during an operation.
 ## Code organization
 
 - `init.lua` exposes the public API; `manager.lua` owns instance state and activation.
-- `config.lua` validates each manager's options. `requirements.lua` checks the editor
-  and base-tools versions during startup and health checks.
+- `config/definition.lua` supplies defaults and validators to both resolvers.
+  `config/bootstrap.lua` validates standalone managers before installation.
+  Once `requirements.lua` makes base-tools available and checks its version,
+  `config/init.lua` resolves each starting manager's options with `base_tools.config`.
 - `commands.lua` defines the action menu, completion and dispatch. `lifecycle.lua`
   owns filetype activation and manager resource cleanup.
 - `startup.lua` coordinates readiness, automatic installation, runtime mounting

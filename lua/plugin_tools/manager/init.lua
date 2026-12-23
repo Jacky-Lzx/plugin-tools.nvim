@@ -37,7 +37,7 @@ Manager.__index = Manager
 ---@return plugin_tools.Manager
 function Manager.new(opts)
   assert(require("plugin_tools.requirements").editor())
-  opts = require("plugin_tools.config").resolve(opts)
+  opts = require("plugin_tools.config.bootstrap").resolve(opts)
   local started = vim.uv.hrtime()
   local self = setmetatable({ options = opts, states = {}, stack = {}, started = false }, Manager)
   local Graph = require("plugin_tools.graph")
@@ -88,6 +88,7 @@ function Manager:start()
     return self
   end
   require("plugin_tools.requirements").prepare(self)
+  self.options = require("plugin_tools.config").resolve(self.options)
   self.starting = true
   self._start_at = vim.uv.hrtime()
   self.timings.enabled = self.options.profile ~= false
