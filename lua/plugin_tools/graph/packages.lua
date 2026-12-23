@@ -1,5 +1,6 @@
 local U = require("plugin_tools.util")
 local Declarations = require("plugin_tools.graph.declarations")
+
 local M = {}
 
 function M.resolve(nodes, order, opts)

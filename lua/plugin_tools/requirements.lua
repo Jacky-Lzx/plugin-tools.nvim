@@ -14,14 +14,17 @@ function M.check()
   if not ok then
     return nil, err
   end
+
   local loaded, dependency = pcall(require, "base_tools.dependency")
   if not loaded then
     return nil, "Could not load base-tools.nvim. " .. tostring(dependency)
   end
+
   local version, reason = dependency.check("base_tools", "^0.1.33")
   if not version then
     return nil, "base-tools.nvim " .. reason
   end
+
   return version
 end
 

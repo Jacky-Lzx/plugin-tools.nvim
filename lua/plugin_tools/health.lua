@@ -8,9 +8,11 @@ function M.check()
     return
   end
   vim.health.ok("base-tools.nvim " .. version)
+
   if vim.fn.executable("git") == 0 then
     vim.health.warn("Install Git to manage packages")
   end
+
   local plugin = package.loaded.plugin_tools
   local ok, issues = false, nil
   if plugin then
@@ -20,6 +22,7 @@ function M.check()
     vim.health.info("No default manager configured; manager checks skipped.")
     return
   end
+
   ok, issues = pcall(plugin.diagnostics)
   if not ok then
     vim.health.error(
@@ -34,6 +37,7 @@ function M.check()
   if #issues == 0 then
     vim.health.ok("Configured plugin packages and loading state are valid.")
   end
+
   vim.health.info("Details: :PluginTools status")
 end
 

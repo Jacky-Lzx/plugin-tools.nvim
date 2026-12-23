@@ -40,7 +40,9 @@ function Manager.new(opts)
   if not version then
     error("plugin-tools.nvim: " .. reason, 0)
   end
+
   opts = require("plugin_tools.config").resolve(opts)
+
   local started = vim.uv.hrtime()
   local self = setmetatable({ options = opts, states = {}, stack = {}, started = false }, Manager)
   local Graph = require("plugin_tools.graph")

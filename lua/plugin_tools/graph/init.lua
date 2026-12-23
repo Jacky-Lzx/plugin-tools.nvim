@@ -1,6 +1,7 @@
 local U = require("plugin_tools.util")
 local Declarations = require("plugin_tools.graph.declarations")
 local Packages = require("plugin_tools.graph.packages")
+
 local M = {}
 
 ---@class plugin_tools.Graph
