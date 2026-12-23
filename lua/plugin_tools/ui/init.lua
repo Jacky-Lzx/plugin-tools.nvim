@@ -1,4 +1,6 @@
 local context = require("plugin_tools.context")
+local Float = require("base_tools.float")
+local Window = require("base_tools.window")
 local Render = require("plugin_tools.ui.render")
 local Style = require("plugin_tools.ui.style")
 local namespace = vim.api.nvim_create_namespace("plugin-tools-panel")
@@ -38,6 +40,15 @@ function View:window()
   end
   win = vim.fn.bufwinid(self.buf)
   return win ~= -1 and win or nil
+end
+
+function View:close()
+  local win = self:window()
+  if self.float and self.float:valid() and self.float.win == win then
+    self.float:close()
+  elseif win then
+    vim.api.nvim_win_close(win, true)
+  end
 end
 
 function View:render()
@@ -212,7 +223,14 @@ function M.open(manager, opts)
   if not view or not view:valid() then
     view = setmetatable({
       manager = manager,
-      buf = vim.api.nvim_create_buf(false, true),
+      buf = Float.scratch({
+        context = context,
+        bufhidden = "wipe",
+        filetype = "plugin-tools",
+        name = function(buf)
+          return "plugin-tools://" .. buf
+        end,
+      }),
       filter = "",
       selected = {},
       expanded = {},
@@ -220,9 +238,6 @@ function M.open(manager, opts)
     }, View)
     views[manager] = view
     view.group = vim.api.nvim_create_augroup("PluginToolsPanel" .. view.buf, { clear = true })
-    vim.bo[view.buf].bufhidden = "wipe"
-    vim.bo[view.buf].filetype = "plugin-tools"
-    vim.api.nvim_buf_set_name(view.buf, "plugin-tools://" .. view.buf)
     require("plugin_tools.ui.keymaps").register(view)
     vim.api.nvim_create_autocmd("BufWipeout", {
       group = view.group,
@@ -255,7 +270,11 @@ function M.open(manager, opts)
         local win = view:window()
         if win then
           if vim.api.nvim_win_get_config(win).relative ~= "" then
-            vim.api.nvim_win_set_config(win, geometry())
+            if view.float and view.float.win == win then
+              view.float:update(geometry())
+            else
+              vim.api.nvim_win_set_config(win, geometry())
+            end
           end
           view:refresh()
         end
@@ -272,18 +291,27 @@ function M.open(manager, opts)
   if win then
     vim.api.nvim_set_current_win(win)
   else
-    win = vim.api.nvim_open_win(view.buf, true, geometry())
+    view.float = Float.open({ context = context, buf = view.buf, enter = true, config = geometry() })
+    win = assert(view.float.win)
   end
   view.win = win
-  vim.wo.wrap, vim.wo.number, vim.wo.relativenumber = false, false, false
-  vim.wo.signcolumn = "no"
-  vim.wo.cursorline = true
-  vim.wo.cursorlineopt = "line"
-  vim.wo.foldcolumn, vim.wo.colorcolumn, vim.wo.winbar, vim.wo.statuscolumn = "0", "", "", ""
-  vim.wo.spell, vim.wo.list = false, false
-  vim.wo.scrolloff, vim.wo.sidescrolloff = 0, 0
-  vim.wo.winhighlight =
-    "Normal:PluginToolsNormal,FloatBorder:PluginToolsBorder,FloatTitle:PluginToolsTitle,FloatFooter:PluginToolsMuted,CursorLine:PluginToolsCursorLine"
+  Window.set_options(win, {
+    wrap = false,
+    number = false,
+    relativenumber = false,
+    signcolumn = "no",
+    cursorline = true,
+    cursorlineopt = "line",
+    foldcolumn = "0",
+    colorcolumn = "",
+    winbar = "",
+    statuscolumn = "",
+    spell = false,
+    list = false,
+    scrolloff = 0,
+    sidescrolloff = 0,
+    winhighlight = "Normal:PluginToolsNormal,FloatBorder:PluginToolsBorder,FloatTitle:PluginToolsTitle,FloatFooter:PluginToolsMuted,CursorLine:PluginToolsCursorLine",
+  })
   view:attach(manager.last_operation)
   return view
 end

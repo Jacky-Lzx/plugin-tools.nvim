@@ -4,18 +4,17 @@ local M = {}
 function M.register(view)
   local manager = view.manager
   local function map(key, callback, desc)
-    vim.keymap.set(
-      "n",
-      key,
-      callback,
-      { buffer = view.buf, silent = true, nowait = true, desc = "PluginTools: " .. desc }
-    )
+    -- Keep bindings on the panel buffer even if its window changes buffers.
+    require("base_tools.keymap").install("n", key, callback, {
+      context = context,
+      buffer = view.buf,
+      silent = true,
+      nowait = true,
+      desc = "PluginTools: " .. desc,
+    })
   end
   local function close()
-    local win = view:window()
-    if win then
-      vim.api.nvim_win_close(win, true)
-    end
+    view:close()
   end
   map("q", close, "Close")
   map("<Esc>", close, "Close")
