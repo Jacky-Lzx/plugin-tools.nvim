@@ -16,6 +16,7 @@ local function prepare(options)
       "plugin-tools: bootstrap must run before loading plugin_tools"
     )
   end
+
   local opts = vim.deepcopy(options or {})
   local self_spec = opts.self == nil and {} or opts.self
   assert(type(self_spec) == "table", "plugin-tools: self expects a table")
@@ -25,6 +26,7 @@ local function prepare(options)
       "plugin-tools: unknown self option " .. tostring(key)
     )
   end
+
   opts.self = nil
   local U = dofile(checkout .. "/lua/plugin_tools/util.lua")
   U.check(self_spec.dev == nil or type(self_spec.dev) == "boolean", "self.dev must be boolean")
@@ -42,14 +44,17 @@ local function prepare(options)
   if external then
     U.check(U.exists(target .. "/lua/plugin_tools/init.lua"), "invalid local manager: " .. target)
   end
+
   local function reserved(specs)
     for _, spec in ipairs(specs) do
       assert(spec.id ~= id, "plugin-tools: bootstrap reserves the id " .. id)
       reserved(spec.children or {})
     end
   end
+
   opts.specs = opts.specs or {}
   reserved(opts.specs)
+
   table.insert(opts.specs, 1, {
     id = id,
     source = source,
@@ -61,37 +66,45 @@ local function prepare(options)
 
   local runtimepath = vim.o.runtimepath
   local installing = not external and not vim.uv.fs_lstat(target)
+
   -- Use the seed only to install; no seed module or runtime path survives setup.
   if installing then
     prepend(checkout)
     local ok, err = pcall(function()
       local manager = require("plugin_tools").new(opts)
       local task = manager:install({ ids = opts.auto_install == false and { id } or nil })
+
       local result, failure
       repeat
         result, failure = task:wait()
       until task.done
       assert(result, failure)
     end)
+
     vim.o.runtimepath = runtimepath
     for name in pairs(package.loaded) do
       if name == "plugin_tools" or name:match("^plugin_tools%.") then
         package.loaded[name] = nil
       end
     end
+
     if vim.loader then
       vim.loader.reset(checkout)
     end
+
     if not ok then
       error(err, 0)
     end
+
     assert(
       vim.uv.fs_stat(target .. "/bootstrap.lua"),
       "plugin-tools: installed revision lacks bootstrap.lua; select a bootstrap-compatible revision"
     )
   end
+
   local stat = external and vim.uv.fs_stat(target) or vim.uv.fs_lstat(target)
   assert(stat and stat.type == "directory", "plugin-tools: refusing non-directory self package " .. target)
+
   -- The selected checkout supplies every module used by the running manager.
   prepend(target)
   if installing and vim.loader and vim.loader.enabled then
@@ -99,6 +112,7 @@ local function prepare(options)
     -- cached runtime paths even if the old path still resolves this module.
     vim.loader.find("plugin_tools", { all = true })
   end
+
   return opts
 end
 

@@ -1,6 +1,8 @@
 local user_command = require("base_tools.user_command")
 local context = require("plugin_tools.context")
+
 local M = {}
+
 local registry = user_command.new({ context = context })
 
 local function get_ids(args)
@@ -13,6 +15,7 @@ local function run_operation(manager, action, opts)
     if manager.disposed then
       return
     end
+
     local title = "PluginTools " .. action
     if err then
       context:error(err, { title = title, filetype = "text", compact = true })
@@ -42,6 +45,7 @@ function M.register(manager)
         handler(args and vim.list_slice(args.fargs, 2) or {})
       end
     end
+
     actions[#actions + 1] = {
       name = name,
       nargs = nargs or 0,

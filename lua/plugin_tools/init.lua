@@ -35,11 +35,14 @@ end
 function M.setup(opts)
   assert(opts == nil or type(opts) == "table", "plugin-tools.nvim: setup expects a table")
   assert(not current or current.disposed, "plugin-tools: setup() may only be called once; dispose() first or use new()")
+
   local manager = M.new(opts)
   require("plugin_tools.manager.lifecycle").register(manager)
+
   -- Keep diagnostics and repair operations available after a startup failure.
   current = manager
   manager:start()
+
   return manager
 end
 
