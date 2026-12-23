@@ -196,7 +196,8 @@ H.case("on-demand documentation is indexed on mount without initializing the plu
 end)
 
 H.case("the manager's own help is indexed even when it is not a declared package", function()
-  manager(H.root .. "/on-demand")
+  local m = manager(H.root .. "/on-demand")
+  assert(m.runtime.help, "Existing doc/tags must not mask a missing manager help index")
   jump("plugin-tools-api", vim.fn.getcwd() .. "/doc/plugin-tools.txt")
 end)
 

@@ -15,7 +15,8 @@ H.write(entry, 'assert(require("base_tools.config").new)\n' .. table.concat(vim.
 local checkout = H.base
 local mirror = H.root .. "/mirror"
 vim.fn.mkdir(mirror .. "/Jacky-Lzx", "p")
-H.git(mirror, "clone", "-q", "--", checkout, "Jacky-Lzx/base-tools.nvim")
+-- Exercise the shallow dependency checkout used by the remote test runner.
+H.git(mirror, "clone", "-q", "--no-local", "--depth=1", "--", checkout, "Jacky-Lzx/base-tools.nvim")
 local initial = H.commit(source, "bootstrap implementation")
 local dependency = H.repo("dependency")
 H.write(dependency .. "/plugin/native.lua", "_G.bootstrap_native = (_G.bootstrap_native or 0) + 1")

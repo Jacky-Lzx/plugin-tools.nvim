@@ -10,7 +10,7 @@ local U = require("plugin_tools.util")
 local Runtime = {}
 Runtime.__index = Runtime
 local sequence = 0
-local manager_root = vim.fs.dirname(vim.fs.dirname(vim.fs.dirname(debug.getinfo(1, "S").source:sub(2))))
+local manager_root = vim.fn.fnamemodify(debug.getinfo(1, "S").source:sub(2), ":h:h:h:h")
 
 function Runtime.new(manager)
   local self = setmetatable({ manager = manager, roots = {}, order = {} }, Runtime)

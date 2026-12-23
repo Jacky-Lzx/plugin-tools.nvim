@@ -63,15 +63,20 @@ function M.new(context)
     staging[#staging + 1] = temporary
     transaction:stage(temporary)
     local checkout = temporary .. "/checkout"
-    local clone = { "git", "clone", "--quiet", "--filter=blob:none", "--no-checkout" }
+    local seed = context.seed and context.seed.id == package.id and context.seed
+    local source = seed and seed.dir or package.source
+    local clone = { "git", "clone", "--quiet", "--no-checkout" }
+    -- Filtering a shallow local clone can cause repeated fetches from the seed.
+    if not U.directory(source) then
+      clone[#clone + 1] = "--filter=blob:none"
+    end
     if exists then
       vim.list_extend(clone, { "--reference-if-able", package.dir, "--dissociate" })
     end
-    local seed = context.seed and context.seed.id == package.id and context.seed
     if seed then
       U.check(seed.source == package.source, "bootstrap source changed for " .. package.id)
     end
-    vim.list_extend(clone, { "--", seed and seed.dir or package.source, checkout })
+    vim.list_extend(clone, { "--", source, checkout })
     task:emit("cloning", package.id)
     process(clone)
     if seed then
