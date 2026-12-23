@@ -76,6 +76,36 @@ H.case("required reference wins over optional duplicate", function()
   H.eq(g.nodes.a.dependencies.b, false)
 end)
 
+H.case("scalar validation runs only for selected declarations and preserves false", function()
+  local g = resolve({
+    { id = "unused", optional = true, config = true, idle = 0 },
+    { id = "a", dir = H.root, config = false, idle = 2147483647 },
+  })
+  H.eq(g.nodes.a.config, false)
+  H.eq(g.nodes.a.mount, "on-demand")
+  H.eq(g.nodes.a.start, false)
+  for _, idle in ipairs({ 0, 1.5, 2147483648 }) do
+    H.raises(function()
+      resolve({ { id = "a", dir = H.root, idle = idle } })
+    end, "a: idle must be a positive integer in milliseconds")
+  end
+  H.raises(function()
+    resolve({ { id = "a", dir = H.root, config = true } })
+  end, "a: invalid config")
+end)
+
+H.case("filetypes and ordering constraints keep their first occurrence across declarations", function()
+  local g = resolve({
+    { id = "a", dir = H.root, ft = { "lua", "vim" }, after = { "c", "b" } },
+    { id = "a", ft = { "lua", "tex" }, after = { "c", "d" } },
+    { id = "b", dir = H.root },
+    { id = "c", dir = H.root },
+    { id = "d", dir = H.root },
+  })
+  H.eq(g.nodes.a.ft, { "lua", "vim", "tex" })
+  H.eq(g.nodes.a.after, { "c", "b", "d" })
+end)
+
 H.case("conflicting declarations and unsafe paths fail", function()
   for _, specs in ipairs({
     { base, { id = "a", dir = "/elsewhere" } },

@@ -1,13 +1,11 @@
-local function boolean(value)
-  return type(value) == "boolean", "must be boolean"
-end
+local V = require("base_tools.config.validators")
 
-local function optional_string(value)
-  return value == nil or type(value) == "string" and value ~= "", "must be a nonempty string"
-end
+local boolean = V.type("boolean")
+local optional_string = V.optional(V.nonempty_string())
+local integer = V.integer(1)
 
 local function positive_integer(value)
-  return type(value) == "number" and value >= 1 and value % 1 == 0, "must be a positive integer"
+  return integer(value), "must be a positive integer"
 end
 
 local function specs(value)
