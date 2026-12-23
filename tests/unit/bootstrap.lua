@@ -201,7 +201,7 @@ end)
 
 H.case("an incompatible base seed leaves no checkout, loaded modules or runtime path", function()
   local bad = H.repo("bad-base")
-  H.write(bad .. "/lua/base_tools/version.lua", 'return "0.1.31"')
+  H.write(bad .. "/lua/base_tools/version.lua", 'return "0.1.32"')
   H.write(bad .. "/lua/base_tools/config.lua", "return {new = function() end}")
   H.write(
     bad .. "/lua/base_tools/dependency.lua",
@@ -216,7 +216,7 @@ H.case("an incompatible base seed leaves no checkout, loaded modules or runtime 
       root = %q, lockfile = %q, self = {dir = %q},
       specs = {{id = "base-tools.nvim", source = %q}},
     })
-    assert(not ok and tostring(err):find("0.1.32", 1, true), tostring(err))
+    assert(not ok and tostring(err):find("0.1.33", 1, true), tostring(err))
     assert(previous == vim.o.runtimepath and not package.loaded.plugin_tools)
     assert(not package.loaded["base_tools.config"] and not package.loaded["base_tools.dependency"])
   ]]):format(source .. "/bootstrap.lua", fresh, fresh .. "/lock.json", source, bad),

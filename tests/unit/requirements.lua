@@ -25,9 +25,9 @@ test.it("health explains unavailable dependencies without setup", function()
 end)
 
 test.it("rejects incompatible versions", function()
-  package.loaded["base_tools.version"] = "0.1.31"
+  package.loaded["base_tools.version"] = "0.1.32"
   local ok, err = pcall(require("plugin_tools").setup)
   package.loaded["base_tools.version"] = nil
-  assert(not ok and tostring(err):find("0.1.32", 1, true))
+  assert(not ok and tostring(err):find("0.1.33", 1, true))
 end)
 test.run()
