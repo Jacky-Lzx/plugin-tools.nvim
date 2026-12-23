@@ -7,10 +7,9 @@ local function same_lock(data, value)
 end
 
 local function alive(pid)
-  U.check(type(pid) == "number" and pid > 0 and pid % 1 == 0, "invalid transaction owner PID")
-  local ok, err = uv.kill(pid, 0)
+  U.check(type(pid) == "number" and pid > 0 and pid <= 2147483647 and pid % 1 == 0, "invalid transaction owner PID")
   -- Permission errors are not evidence that the owner has exited.
-  return ok ~= nil or not tostring(err):find("ESRCH", 1, true)
+  return require("base_tools.process").is_alive(pid) ~= false
 end
 
 local function directory(path)

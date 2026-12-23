@@ -1,5 +1,3 @@
--- Both resolvers use flat, replace-only fields and value-only validators.
--- This module must load before base-tools.nvim is installed.
 local function boolean(value)
   return type(value) == "boolean", "must be boolean"
 end

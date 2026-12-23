@@ -1,5 +1,6 @@
 -- Keep fixture creation and aggregation outside the measured processes.
 local repo = vim.fs.dirname(vim.fs.dirname(vim.fn.fnamemodify(arg[0], ":p")))
+vim.opt.rtp:prepend(vim.env.BASE_TOOLS_PATH or "../base-tools.nvim")
 vim.opt.rtp:prepend(repo)
 local samples = tonumber(vim.env.BENCH_SAMPLES or "15")
 assert(samples and samples > 0 and samples % 1 == 0, "BENCH_SAMPLES must be a positive integer")

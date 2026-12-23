@@ -52,7 +52,9 @@ including native plugin scripts and filetype detection when setup runs in
 cloned. Package operations are loaded only when a managed package is absent.
 
 For an explicit installation workflow, set `auto_install = false` and run the
-administration script:
+administration script. It loads a sibling `base-tools.nvim` checkout by default.
+Set `BASE_TOOLS_PATH` to another checkout if needed. This also lets recovery
+inspect an interrupted transaction without installing into the locked root.
 
 ```sh
 nvim --headless -u NONE -i NONE --noplugin \
@@ -94,6 +96,15 @@ without changing the dev root for other plugins. Local copies are unmanaged.
 For an installer, call `dofile(path .. "/bootstrap.lua").new(options)` instead of
 `setup` and run `manager:install()` without starting plugin features.
 
+Both bootstrap entry points put base-tools on `runtimepath` before the first
+`require("plugin_tools")`. A top-level `base-tools.nvim` declaration can select
+a local `dir` or a `dev` checkout. For a missing managed copy, bootstrap checks
+out the locked revision (otherwise the configured version or remote HEAD) in
+a temporary directory. The normal installation transaction clones this local
+copy and records the original source. Bootstrap removes the temporary copy and
+unloads its modules before loading the installed version. This also works when
+only base-tools is missing and `auto_install = false`.
+
 When neither checkout exists, the README loader clones a disposable seed. Bootstrap uses that
 seed's package operations to install the official checkout and, by default, all
 selected packages, honoring an existing lockfile. With `auto_install = false`,
@@ -112,7 +123,7 @@ recovery checkout and use its `examples/manage.lua` with `recover`, then
 current declarations. Retry the normal bootstrap after recovery completes.
 
 Without a local override, subsequent startup loads `root/plugin-tools.nvim/bootstrap.lua` directly.
-Missing managed packages are automatically installed unless `auto_install` is
+Other missing managed packages are automatically installed unless `auto_install` is
 false. With all packages present, startup does not run Git or read the lockfile.
 For manual additions, set `auto_install = false` and `strict = false`, run
 `:PluginTools install`, then restart. Use `:PluginTools plan plugin-tools.nvim`
@@ -363,10 +374,11 @@ pair per configuration and do not externally edit checkouts during an operation.
 ## Code organization
 
 - `init.lua` exposes the public API; `manager.lua` owns instance state and activation.
-- `config/definition.lua` supplies defaults and validators to both resolvers.
-  `config/bootstrap.lua` validates standalone managers before installation.
-  Once `requirements.lua` makes base-tools available and checks its version,
-  `config/init.lua` resolves each starting manager's options with `base_tools.config`.
+- `lua/plugin_tools/bootstrap.lua` shares path, lockfile and revision helpers
+  with the standalone entry point. These helpers run before base-tools is available.
+- `requirements.lua` checks editor and dependency versions for health and manager
+  creation. `config/init.lua` resolves each manager's options once with
+  `base_tools.config` and the schema in `config/definition.lua`.
 - `commands.lua` defines the action menu, completion and dispatch. `lifecycle.lua`
   owns filetype activation and manager resource cleanup.
 - `startup.lua` coordinates readiness, automatic installation, runtime mounting
@@ -384,7 +396,7 @@ The entry module is small. Git and JSON lockfile handling load for package
 operations, including automatic installation when a managed package is absent.
 Command rendering loads only when requested. Startup with all packages present
 resolves declarations and local `plugin-tools.json` files, checks directories,
-then mounts runtimes. A declared base-tools checkout can be mounted early for command registration.
+then mounts runtimes. Bootstrap has already mounted base-tools at this point.
 It does not inspect Git status, read the lockfile, index Lua modules, check
 updates, or create timers. Module availability uses
 Neovim's native runtime lookup. Ready activation is a constant-time state check.

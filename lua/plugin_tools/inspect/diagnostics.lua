@@ -39,13 +39,16 @@ function M.collect(manager)
   if vim.uv.fs_lstat(lockdir) then
     local owner = read(lockdir .. "/owner.json", {})
     local pid = owner and owner.pid
-    local valid = type(pid) == "number" and pid > 0 and pid % 1 == 0
-    local alive, err
-    if valid and pid then
-      alive, err = vim.uv.kill(pid, 0)
+    if
+      owner
+      and owner.finished ~= true
+      and type(pid) == "number"
+      and pid > 0
+      and pid <= 2147483647
+      and pid % 1 == 0
+    then
+      busy = busy or require("base_tools.process").is_alive(pid) ~= false
     end
-    local exited = valid and not alive and tostring(err):find("ESRCH", 1, true)
-    busy = busy or (owner ~= nil and owner.finished ~= true and valid and not exited)
     if busy then
       issue("info", "Package operation lock is held by a running process.", { "Wait for the operation to finish" })
     else

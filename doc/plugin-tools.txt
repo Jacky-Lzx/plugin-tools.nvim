@@ -394,6 +394,8 @@ installed versions must both support this bootstrap entry point. Existing
 unowned checkouts are not adopted. With `auto_install=false`, the initial seed
 installs plugin-tools.nvim and its required base-tools.nvim dependency.
 
+If only base-tools.nvim is missing, bootstrap also installs it when
+`auto_install=false`. An explicit local base-tools.nvim checkout stays unmanaged.
 If the `self` package exists, bootstrap sets up the manager with the same
 `auto_install` behavior: later missing packages are installed by default; no
 Git or lockfile reads occur if all packages are present. Self updates use the
@@ -591,8 +593,9 @@ LUA API AND COMMANDS             *plugin-tools-reference-lua-api-and-commands*
 
 `require("plugin_tools").version` reports the installed version. The same
 string is available from `require("plugin_tools.version")` without setup.
-The standalone installer can use `new()` and package operations before
-base-tools is present. Both `setup()` and `manager:start()` require it.
+Direct `new()` and `setup()` calls require base-tools on 'runtimepath'.
+Both standalone bootstrap entry points prepare it before loading the manager.
+Options are resolved once per manager using `base_tools.config`.
 
 `require("plugin_tools").setup(options)` creates, starts, and returns the
 default manager. The manager and commands remain available for status, health

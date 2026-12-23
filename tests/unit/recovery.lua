@@ -14,6 +14,7 @@ local function crash(checkpoint, action)
     script,
     ([[
 vim.opt.rtp:prepend(%q)
+vim.opt.rtp:prepend(%q)
 local tools=require('plugin_tools')
 local U=require('plugin_tools.util')
 local m=tools.new({root=%q,lockfile=%q,specs=%q=='clean' and {} or {{id='recoverable',source=%q}}})
@@ -42,6 +43,7 @@ local result,err=m[%q](m,{dry_run=false}):wait(10000)
 error(err or 'did not reach crash checkpoint')
 ]]):format(
       vim.fn.getcwd(),
+      H.base,
       root,
       lockfile,
       action or "update",

@@ -2,7 +2,6 @@ local M = {}
 
 ---@param manager plugin_tools.Manager
 function M.register(manager)
-  require("plugin_tools.requirements").prepare(manager)
   if manager.options.commands then
     manager.unregister = require("plugin_tools.commands").register(manager)
   end

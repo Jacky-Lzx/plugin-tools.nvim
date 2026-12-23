@@ -67,28 +67,22 @@ function M.new(context)
     if exists then
       vim.list_extend(clone, { "--reference-if-able", package.dir, "--dissociate" })
     end
-    vim.list_extend(clone, { "--", package.source, checkout })
+    local seed = context.seed and context.seed.id == package.id and context.seed
+    if seed then
+      U.check(seed.source == package.source, "bootstrap source changed for " .. package.id)
+    end
+    vim.list_extend(clone, { "--", seed and seed.dir or package.source, checkout })
     task:emit("cloning", package.id)
     process(clone)
+    if seed then
+      git(checkout, "remote", "set-url", "origin", package.source)
+    end
     local ref = (preview and preview.after_commit)
       or (not updating and entry and entry.commit)
+      or (seed and seed.commit)
       or package.version
       or "HEAD"
-    U.check(not ref:match("^-"), package.id .. ": version cannot begin with '-' ")
-    -- Git clone stores remote branches under refs/remotes/origin; prefer an
-    -- explicit branch/tag and only then accept a commit-ish.
-    local revision
-    if ref == "HEAD" or (#ref == 40 and ref:match("^%x+$")) or ref:match("^refs/") then
-      revision = git(checkout, "rev-parse", "--verify", ref .. "^{commit}")
-    else
-      local refs =
-        git(checkout, "for-each-ref", "--format=%(refname)", "refs/remotes/origin/" .. ref, "refs/tags/" .. ref)
-      local branch = "refs/remotes/origin/" .. ref
-      if vim.list_contains(vim.split(refs, "\n", { plain = true }), branch) then
-        ref = branch
-      end
-      revision = git(checkout, "rev-parse", "--verify", ref .. "^{commit}")
-    end
+    local revision = U.revision(git, checkout, package.id, ref)
     local manifest = Manifests.at_revision(git, checkout, package.id, revision)
     local recipe
     if type(package.build) == "table" then

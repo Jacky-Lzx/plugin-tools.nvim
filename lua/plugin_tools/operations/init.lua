@@ -3,14 +3,14 @@ local uv = vim.uv
 local M = {}
 
 local Packages = require("plugin_tools.operations.packages")
-local owned, selected, lock_data = Packages.owned, Packages.selected, Packages.lock_data
+local owned, selected = Packages.owned, Packages.selected
 local Resolve = require("plugin_tools.operations.resolve")
 local Manifests = require("plugin_tools.graph.manifests")
 local Graph = require("plugin_tools.graph")
 
 -- One coroutine per operation, with bounded asynchronous staging workers. All
 -- filesystem publication happens on the main thread after every worker succeeds.
-function M.run(manager, action, opts)
+function M.run(manager, action, opts, seed)
   U.check(not manager.operation, "an operation is already running on this manager")
   local reviewed = opts.plan and manager.reviewed_plan
   if opts.plan then
@@ -47,6 +47,7 @@ function M.run(manager, action, opts)
   local runner = require("plugin_tools.operations.process").new(task, timeout, concurrency, resume)
   worker_ids = runner.worker_ids
   local git = runner.git
+  runner.seed = seed
   runner.task, runner.root, runner.staging = task, root, staging
   runner.reviewed, runner.rebuild = reviewed, rebuild
   local stage = require("plugin_tools.operations.checkout").new(runner)
@@ -86,7 +87,7 @@ function M.run(manager, action, opts)
       local base = manager.declared_graph
       checkout_graph = Graph.compose(base, Manifests.discover(base, Manifests.inspect_checkouts))
     end
-    local lock, packages = lock_data(manager), selected(checkout_graph, selection)
+    local lock, packages = U.lock_data(manager.lockfile), selected(checkout_graph, selection)
     transaction = require("plugin_tools.operations.transaction").begin(manager, action, lock, staging, swaps)
     runner.transaction = transaction
     if action == "clean" then

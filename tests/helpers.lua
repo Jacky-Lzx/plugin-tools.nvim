@@ -2,6 +2,7 @@ local H = { count = 0 }
 local root = vim.fn.tempname()
 vim.fn.mkdir(root, "p")
 H.root = root
+H.base = vim.fn.fnamemodify(vim.api.nvim_get_runtime_file("lua/base_tools/version.lua", false)[1], ":h:h:h")
 vim.opt.rtp:prepend(vim.fn.getcwd())
 
 function H.write(path, text)

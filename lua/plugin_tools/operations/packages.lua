@@ -2,23 +2,6 @@ local U = require("plugin_tools.util")
 local uv = vim.uv
 local M = {}
 
-function M.lock_data(manager)
-  local data = U.read_json(manager.lockfile, { version = 1, plugins = {} })
-  U.check(data.version == 1 and type(data.plugins) == "table", "unsupported lockfile " .. manager.lockfile)
-  for id, entry in pairs(data.plugins) do
-    U.check(
-      type(id) == "string"
-        and type(entry) == "table"
-        and type(entry.source) == "string"
-        and type(entry.commit) == "string"
-        and entry.commit:match("^%x+$")
-        and #entry.commit == 40,
-      "invalid lockfile entry " .. tostring(id)
-    )
-  end
-  return data
-end
-
 function M.owned(package)
   local stat = uv.fs_lstat(package.dir)
   if not stat then

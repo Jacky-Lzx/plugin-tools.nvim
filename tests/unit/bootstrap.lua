@@ -9,8 +9,10 @@ for _, pattern in ipairs({ "lua/**/*.lua", "doc/*.txt", "plugin-tools.json", "bo
   end
 end
 H.write(source .. "/lua/plugin_tools/session_probe.lua", "return { version = 'old' }")
-local base = vim.api.nvim_get_runtime_file("lua/base_tools/version.lua", false)[1]
-local checkout = vim.fs.dirname(vim.fs.dirname(vim.fs.dirname(base)))
+-- Both the seed and the selected entry point may use base-tools at file scope.
+local entry = source .. "/lua/plugin_tools/init.lua"
+H.write(entry, 'assert(require("base_tools.config").new)\n' .. table.concat(vim.fn.readfile(entry), "\n"))
+local checkout = H.base
 local mirror = H.root .. "/mirror"
 vim.fn.mkdir(mirror .. "/Jacky-Lzx", "p")
 H.git(mirror, "clone", "-q", "--", checkout, "Jacky-Lzx/base-tools.nvim")
@@ -85,6 +87,7 @@ H.case("README init loader installs locked self and plugins, discards seed and u
     assert(manager.graph.packages['plugin-tools.nvim'].managed)
     assert(manager.graph.packages['base-tools.nvim'].managed)
     assert(require("base_tools.version") == manager.dependency_version)
+    assert(debug.getinfo(require("base_tools.config").new, "S").source == "@" .. root .. "/base-tools.nvim/lua/base_tools/config.lua")
     assert(manager.graph.packages['plugin-tools.nvim'].version == nil)
     assert(require('plugin_tools.session_probe').version == 'old', 'Seed version leaked')
     assert(debug.getinfo(require('plugin_tools').setup, 'S').source == '@' .. path .. '/lua/plugin_tools/init.lua')
@@ -96,6 +99,7 @@ H.case("README init loader installs locked self and plugins, discards seed and u
       if _G.bootstrap_native ~= 1 then vim.cmd('cquit 1') end
     end })
   ]])
+  H.eq(H.git(root .. "/base-tools.nvim", "remote", "get-url", "origin"), mirror .. "/Jacky-Lzx/base-tools.nvim")
   H.eq(H.git(target, "rev-parse", "HEAD"), initial)
   H.eq(U.read_json(lockfile).plugins["plugin-tools.nvim"].commit, initial)
   H.eq(U.read_json(target .. "/.git/plugin-tools-owner.json").source, source)
@@ -148,6 +152,77 @@ H.case("dev self wins before cloning, stays unmanaged and preserves the lock", f
     "",
     "self.dev must be boolean"
   )
+end)
+
+H.case("bootstrap.new mounts a local dev base before loading the manager without Git", function()
+  local dev = H.root .. "/base-dev"
+  vim.fn.mkdir(dev, "p")
+  H.git(dev, "clone", "-q", "--", checkout, "base-tools.nvim")
+  local local_loader = replace(
+    loader,
+    "specs = {{",
+    ("dev = {path = %q}, specs = {{id = 'base-tools.nvim', source = 'Jacky-Lzx/base-tools.nvim', dev = true}, {"):format(
+      dev
+    )
+  )
+  run(
+    ([[
+    assert(not manager.started and manager.dependency_version)
+    assert(not manager.graph.packages["base-tools.nvim"].managed)
+    assert(debug.getinfo(require("base_tools.config").new, "S").source == %q)
+  ]]):format("@" .. dev .. "/base-tools.nvim/lua/base_tools/config.lua"),
+    "vim.system = function() error('Unexpected Git') end\n" .. replace(local_loader, ".setup(opts)", ".new(opts)")
+  )
+end)
+
+H.case("bootstrap.new repairs a missing base at its locked revision before startup", function()
+  local fresh = H.root .. "/base-missing"
+  local local_loader =
+    replace(loader, ("self = { source = %q }"):format(source), ("self = { dir = %q }"):format(source))
+  local_loader = replace(replace(local_loader, root, fresh), ".setup(opts)", ".new(opts)")
+  local_loader = replace(
+    local_loader,
+    "specs = {{",
+    "auto_install = false, specs = {{id = 'base-tools.nvim', source = 'Jacky-Lzx/base-tools.nvim', version = 'missing-ref'}, {"
+  )
+  run("assert(not manager.started and manager.dependency_version)", local_loader)
+  H.eq(H.git(fresh .. "/base-tools.nvim", "rev-parse", "HEAD"), U.read_json(lockfile).plugins["base-tools.nvim"].commit)
+  assert(not vim.uv.fs_stat(fresh .. "/dependency"))
+end)
+
+H.case("a disabled base fails before cloning or mounting a manager", function()
+  local disabled = replace(loader, "specs = {{", "specs = {{id = 'base-tools.nvim', enabled = false}, {")
+  run(
+    "",
+    "vim.system = function() error('Unexpected Git') end\n" .. disabled,
+    "required dependency base-tools.nvim is disabled"
+  )
+end)
+
+H.case("an incompatible base seed leaves no checkout, loaded modules or runtime path", function()
+  local bad = H.repo("bad-base")
+  H.write(bad .. "/lua/base_tools/version.lua", 'return "0.1.31"')
+  H.write(bad .. "/lua/base_tools/config.lua", "return {new = function() end}")
+  H.write(
+    bad .. "/lua/base_tools/dependency.lua",
+    table.concat(vim.fn.readfile(checkout .. "/lua/base_tools/dependency.lua"), "\n")
+  )
+  H.commit(bad, "incompatible version")
+  local fresh = H.root .. "/incompatible-base"
+  run(
+    ([[
+    local previous = vim.o.runtimepath
+    local ok, err = pcall(dofile(%q).new, {
+      root = %q, lockfile = %q, self = {dir = %q},
+      specs = {{id = "base-tools.nvim", source = %q}},
+    })
+    assert(not ok and tostring(err):find("0.1.32", 1, true), tostring(err))
+    assert(previous == vim.o.runtimepath and not package.loaded.plugin_tools)
+    assert(not package.loaded["base_tools.config"] and not package.loaded["base_tools.dependency"])
+  ]]):format(source .. "/bootstrap.lua", fresh, fresh .. "/lock.json", source, bad),
+    ""
+  )
+  assert(not vim.uv.fs_stat(fresh))
 end)
 
 H.case("README options module configures the manager and forwards nested plugin options", function()
@@ -305,9 +380,10 @@ H.case("bootstrap copies options and rejects reserved or already loaded managers
   run(
     ([[
     vim.o.runtimepath = vim.fn.escape(%q, ',\\') .. ',' .. vim.o.runtimepath
+    vim.opt.rtp:prepend(%q)
     require('plugin_tools')
     dofile(%q).setup({})
-  ]]):format(target, target .. "/bootstrap.lua"),
+  ]]):format(target, checkout, target .. "/bootstrap.lua"),
     "",
     "before loading plugin_tools"
   )
@@ -321,6 +397,7 @@ H.case("failed first installation removes seed and leaves lock and existing pack
   local before = vim.fn.readfile(lockfile)
   run("", broken, "failed")
   H.eq(vim.uv.fs_stat(failing_root .. "/plugin-tools.nvim"), nil)
+  H.eq(vim.uv.fs_stat(failing_root .. "/base-tools.nvim"), nil)
   H.eq(vim.fn.readfile(lockfile), before)
   H.eq(vim.fn.glob(failing_root .. "/.stage-*", false, true), {})
   H.eq(vim.uv.fs_stat(failing_root .. "/.operation-lock"), nil)

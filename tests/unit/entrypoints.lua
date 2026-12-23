@@ -133,7 +133,7 @@ H.case("standalone administration example runs without mounting plugins", functi
       "examples/manage.lua",
       manifest,
       "install",
-    }, { text = true })
+    }, { text = true, env = { BASE_TOOLS_PATH = H.base } })
     :wait(30000)
   assert(result.code == 0, result.stderr)
   assert(vim.uv.fs_stat(H.root .. "/example-packages/example/.git"))
