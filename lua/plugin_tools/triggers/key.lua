@@ -44,20 +44,13 @@ function M.register(manager, node)
   end
   for _, key in ipairs(node.keys) do
     local callback = manager:lazy(node.id, key.callback, key.lhs)
-    vim.keymap.set(
-      key.mode,
-      key.lhs,
-      callback,
-      { unique = true, desc = key.desc, silent = key.silent, nowait = key.nowait }
-    )
-    table.insert(cleanup, function()
-      for _, map in ipairs(vim.api.nvim_get_keymap(key.mode)) do
-        if map.callback == callback then
-          vim.keymap.del(key.mode, map.lhs)
-          break
-        end
-      end
-    end)
+    local remove = require("base_tools.keymap").install(key.mode, key.lhs, callback, {
+      unique = true,
+      desc = key.desc,
+      silent = key.silent,
+      nowait = key.nowait,
+    })
+    cleanup[#cleanup + 1] = remove
   end
 end
 return M

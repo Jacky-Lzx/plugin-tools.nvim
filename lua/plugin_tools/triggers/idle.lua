@@ -2,16 +2,16 @@ local M = {}
 
 function M.watch(manager, group, pending, ids)
   local remaining = #ids
-  local timer, key_ns, last_input
+  local context = require("plugin_tools.context")
+  local timer = require("base_tools.timer").new({ context = context })
+  local key_ns, last_input
   local function touch()
     last_input = vim.uv.hrtime()
   end
   local function release()
     remaining = remaining - 1
     if remaining == 0 then
-      if timer and not timer:is_closing() then
-        timer:close()
-      end
+      timer:close()
       if key_ns then
         vim.on_key(nil, key_ns)
       end
@@ -22,7 +22,6 @@ function M.watch(manager, group, pending, ids)
   end
 
   local function tick()
-    timer = nil
     if remaining == 0 then
       return
     end
@@ -34,7 +33,7 @@ function M.watch(manager, group, pending, ids)
         if wait <= 0 then
           local ok, err = pcall(manager.activate, manager, id, { kind = "idle" })
           if not ok then
-            require("plugin_tools.context"):error(tostring(err))
+            context:error(tostring(err))
           end
           delay = 1
           break
@@ -43,7 +42,7 @@ function M.watch(manager, group, pending, ids)
       end
     end
     if remaining > 0 then
-      timer = vim.defer_fn(tick, delay)
+      timer:start(delay, tick)
     end
   end
 
